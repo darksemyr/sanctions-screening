@@ -53,7 +53,8 @@ LABEL = {"review_all": "Review every alert", "baseline": "Name similarity only (
 
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 13, "axes.edgecolor": GRID,
                      "axes.labelcolor": INK_2, "xtick.color": INK_2, "ytick.color": INK,
-                     "savefig.transparent": True, "savefig.dpi": 300})
+                     "savefig.transparent": False, "savefig.facecolor": "white", "figure.facecolor": "white",
+                     "savefig.dpi": 300})
 
 
 def style(ax):
