@@ -416,3 +416,10 @@ approaches, accent `#c2378f` for the final model (validated against the
 nearest blue: CVD ΔE 8.9, normal-vision ΔE 24.4, contrast ≥ 3:1 on white).
 Every bar and marked point carries its value as text, so colour is never the
 only cue. Ratio in the headline: 41.72% / 3.08% = 13.6×.
+Update: figures 4–7 added (all models with intervals, feature groups, types of
+the remaining false alarms, SHAP). Figures 6–7 use val, not test (error
+analysis on val, entry of 2026-11-16): final model trained on train, 99%
+threshold chosen on val; 211 false alarms among 7,086 val negatives (2.98%,
+same as the dry run). "Identical name" (`n_exact_name`) gets SHAP 0: on all
+400,595 pairs it is 1 exactly when `n_sim_sort` = 1, so it adds nothing the
+similarity score does not already carry.
