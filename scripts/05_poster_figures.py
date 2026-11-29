@@ -316,17 +316,26 @@ def val_errors():
 
 
 def fig_error_types(fa, n_neg):
-    order = fa["type"].value_counts()
+    counts = fa["type"].value_counts()
+    is_ident = counts.index.str.startswith("Identical name")
+    order = pd.concat([counts[is_ident], counts[~is_ident]])   # identical-name types first, as one group
     share = order / order.sum()
     fig, ax = plt.subplots(figsize=(10, 5.2))
     y = np.arange(len(order))[::-1]
-    ident = [i for i, k in enumerate(order.index) if k.startswith("Identical name")]
-    cols = ["#1f4e8c" if i in ident else "#8fb5e6" for i in range(len(order))]
+    n_ident = int(is_ident.sum())
+    cols = ["#1f4e8c"] * n_ident + ["#8fb5e6"] * (len(order) - n_ident)
     ax.barh(y, 100 * share.values, height=0.6, color=cols)
     for yi, (k, n) in zip(y, order.items()):
         ax.text(100 * share[k] + 0.8, yi, f"{100 * share[k]:.0f}%  ({n})", va="center", fontsize=12, color=INK)
+    # bracket that adds up the identical-name group, so the headline number is visible on the chart
+    top, bottom = y[0], y[n_ident - 1]
+    in_group = order.index.str.startswith("Identical name")
+    xb = 100 * share.max() * 1.36
+    ax.plot([xb - 1, xb, xb, xb - 1], [top + 0.3, top + 0.3, bottom - 0.3, bottom - 0.3], color=INK, lw=1.2)
+    ax.text(xb + 1, (top + bottom) / 2, f"{share[in_group].sum():.0%} together\n({order[in_group].sum()} of {order.sum()})",
+            va="center", fontsize=12, fontweight="bold", color="#1f4e8c")
     ax.set_yticks(y, order.index)
-    ax.set_xlim(0, 100 * share.max() * 1.25)
+    ax.set_xlim(0, 100 * share.max() * 1.75)
     ax.set_xticks([])
     style(ax)
     ax.spines["bottom"].set_visible(False)
