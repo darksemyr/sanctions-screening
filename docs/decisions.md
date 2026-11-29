@@ -356,3 +356,27 @@ false-positive reduction; (2) our negative pairs already passed the first
 screening stage (decisions 2026-10-28), so a bank's own rate may differ;
 (3) the cost of a missed true match (fines, legal risk) is not modelled: it is
 why recall is fixed at 95–99.5% in the first place.
+
+**Update, same day — replaces the €20 estimate above.** The sector average
+(NACE K, €49–59 per hour) covers all of finance, including much better paid
+roles; first-line screening analysts earn far less. Re-estimated from salaries
+of the people who actually clear alerts:
+
+| | Gross salary | Employer cost per year | Per hour (1,700 h) |
+| --- | --- | --- | --- |
+| Nearshore hub, Vilnius (Western Union AML Compliance Analyst, posted range) | €2,125–2,833 / month | ≈ €31,700 (mid €2,480 × 12, non-wage share 5.5%) | ≈ €19 |
+| Western Europe, Germany (AML analyst, Payscale median base) | €45,000 / year | ≈ €59,800 (EU average non-wage share 24.7%) | ≈ €35 |
+
+Sources: Western Union posting on CVbankas.lt
+(https://www.cvbankas.lt/anti-money-laundering-compliance-analyst-vilniuje/1-14049182);
+other Vilnius postings in the same range (Danske Bank €1,400–2,340, Vinted
+€1,617–2,100, Citadele €2,200–3,200, gross per month); Payscale, AML analyst,
+Germany (https://www.payscale.com/research/DE/Job=Anti-Money_Laundering_Analyst/Salary);
+non-wage shares: Eurostat (EU 24.7% in 2024, https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20250328-1;
+Lithuania 5.5% in 2025, https://ec.europa.eu/eurostat/product?code=ddn-20260331-2).
+1,700 paid hours per year is our assumption (full time minus leave and holidays).
+
+**Cost per false alarm** = hourly cost × 20 minutes: about **€6 (hub) to
+€12 (Germany)**; with 15–30 minutes, €5–18. We use **€10** as the central
+value and show €5–18 as the range. Minutes per alert and the 95% share of
+false alerts stay as above (industry estimates).
