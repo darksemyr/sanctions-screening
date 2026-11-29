@@ -316,93 +316,71 @@ The protocol of 2026-11-28 is now code: `src/screening/evaluate.py`,
 - Dry run on val (LightGBM name + record, 99% recall): 2.98% false alarms;
   fuzzy-only baseline: 43.0%. Consistent with notebook 07.
 
-## 2026-11-29 — Cost scenario: what a false alarm costs (European figures)
+## 2026-11-29 — Cost scenario: what a false alarm costs
 
 The model gives a false-alarm rate; the poster and README translate it into
 analyst cost. This is an illustrative scenario, not a measurement: we have no
 cost data of our own.
 
-**Cost of one review = hourly labour cost of a bank employee × minutes per alert.**
+**Cost of one false alarm = employer cost per hour of a first-line sanctions
+analyst × minutes to clear one alert.**
 
-- **Hourly labour cost (official, not a vendor).** Eurostat, Labour cost
-  structural statistics: financial and insurance activities (NACE K)
-  €49.2 per hour in 2020, 70.4% above the EU average of €28.7.
-  https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Labour_cost_structural_statistics_-_levels
-  Eurostat's 2025 estimate for the whole EU economy is €34.9 per hour
-  (https://ec.europa.eu/eurostat/product?code=ddn-20260331-2). Assuming the
-  financial sector keeps its 70.4% premium: about €59 per hour in 2025. We
-  use €49 (2020, measured) as the low and €59 (2025, estimated) as the
-  central value.
-- **Minutes per alert (industry estimates; no independent measurement found).**
-  15–30 minutes for a straightforward name-match review
-  (sanctions.io, https://www.sanctions.io/blog/building-the-business-case-for-aml-screening-technology;
-  Retail Banker International, https://www.retailbankerinternational.com/comment/why-99-percent-sanctions-screening-alerts-false-positives/).
-  Central value 20 minutes, range 15–30.
-- **Result:** about €20 per false alarm (central), range €12–30.
-  Cross-check: Retail Banker International puts a direct review at $15–25
-  per alert, in the same range.
-- **Share of false alerts at a bank** (needed to scale per 10,000 alerts):
-  85–95% in industry estimates (NameScan,
-  https://namescan.io/insights/insights-cost-of-false-positives-aml/). We use 95%.
+**Who clears the alerts.** Only postings whose description is reviewing
+sanctions screening alerts (first line) are used; general AML/KYC, due
+diligence and data roles are left out.
 
-**How it is used.** Per 10,000 alerts from the first screening stage, 9,500
-are non-matches; our false-alarm rate is the share of those that still reach
-an analyst. Cost = 9,500 × false-alarm rate × €20, shown for each model with
-the €12–30 range.
+| Company, role | Location | Gross salary | Posting |
+| --- | --- | --- | --- |
+| Wise, Sanctions Analyst ("sanctions alert handling for all alert types") | Tallinn, Estonia | €1,875–2,000 / month | https://wise.jobs/job/sanctions-analyst-in-tallinn-jid-134 |
+| Wise, FinCrime Operations Analyst – Sanctions ("assessing whether alerts raised by our sanctions screening systems raise any sanctions concerns") | Tallinn, Estonia | €2,000 / month + RSUs | https://wise.jobs/job/fincrime-operations-analyst-sanctions-minimum-1-weekend-shift-per-week-in-tallinn-jid-2810 |
+| Luminor, Sanctions Screening Specialist ("investigate alerts ... against sanctions, PEP lists") | Vilnius, Lithuania | €2,150–3,230 / month | https://luminorbank.teamtailor.com/jobs/7016651-sanctions-screening-specialist |
+| Western Union, Specialist for Global Sanctions | Vilnius, Lithuania | €1,531–2,041 / month | https://en.cvbankas.lt/specialist-for-global-sanctions-aml-compliance-vilniuje/1-14065610 |
+| Danske Bank, AML Officer in Transaction Sanctions Screening | Lithuania | €1,200–1,800 / month | https://cvonline.lt/en/vacancy/840120/danske-bank-lithuania/aml-officer-in-transaction-sanctions-screening-inquiries |
+| Citi Sanctions Screening Hub, Sanctions Analyst | Warsaw, Poland | PLN 81,660–119,240 / year (≈ €1,600–2,350 / month) | https://jobs.citi.com/job/warsaw/sanctions-analyst/287/103418109536 |
 
-**Caveats, stated next to every cost figure:** (1) the minutes per alert and
-the share of false alerts come from vendors and trade press that sell
+**Hub scenario (Tallinn, Vilnius, Warsaw).** First-line sanctions analysts
+earn about €2,000 gross per month. Employer cost adds the non-wage share:
+5.5% in Lithuania (Eurostat 2025, https://ec.europa.eu/eurostat/product?code=ddn-20260331-2)
+up to the EU average of 24.7% (Eurostat 2024,
+https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20250328-1),
+i.e. € 25,000–32,000 per year, **€15–19 per hour** at 1,700 paid hours
+(our assumption: full time minus leave and holidays).
+
+**Western Europe scenario.** No first-line sanctions posting with a published
+salary was found. Closest available: AML analyst, Germany, median base
+€44,950 per year (Payscale, https://www.payscale.com/research/DE/Job=Anti-Money_Laundering_Analyst/Salary);
+with the EU-average non-wage share ≈ €59,700 per year, **≈ €35 per hour**.
+A broader role than first-line screening, so this is an upper scenario.
+
+**Minutes per alert (industry estimates; no independent measurement found).**
+15–30 minutes for a straightforward name-match review (sanctions.io,
+https://www.sanctions.io/blog/building-the-business-case-for-aml-screening-technology;
+Retail Banker International,
+https://www.retailbankerinternational.com/comment/why-99-percent-sanctions-screening-alerts-false-positives/).
+We use 20 minutes.
+
+**Cost per false alarm, reported as two scenarios:**
+
+| Scenario | Per hour | 20 min (used) | 15–30 min |
+| --- | --- | --- | --- |
+| Hub (Baltics, Poland) | €15–19 | **€6** | €4–10 |
+| Western Europe | ≈ €35 | **€12** | €9–18 |
+
+**Share of false alerts at a bank** (to scale per 10,000 alerts): 85–95% in
+industry estimates (NameScan,
+https://namescan.io/insights/insights-cost-of-false-positives-aml/). We use
+95%: per 10,000 first-stage alerts, 9,500 are non-matches, and our false-alarm
+rate is the share of those that still reach an analyst.
+Cost = 9,500 × false-alarm rate × cost per false alarm.
+
+**What the figure leaves out, so it is a lower bound of the real cost:** team
+leads, quality assurance and second-line review of escalated alerts, office
+and screening-software cost per analyst. Customer-side costs (delayed
+payments) are not counted either.
+
+**Caveats, stated next to every cost figure:** (1) minutes per alert and the
+share of false alerts come from vendors and trade press that sell
 false-positive reduction; (2) our negative pairs already passed the first
 screening stage (decisions 2026-10-28), so a bank's own rate may differ;
 (3) the cost of a missed true match (fines, legal risk) is not modelled: it is
 why recall is fixed at 95–99.5% in the first place.
-
-**Update, same day — replaces the €20 estimate above.** The sector average
-(NACE K, €49–59 per hour) covers all of finance, including much better paid
-roles; first-line screening analysts earn far less. Re-estimated from salaries
-of the people who actually clear alerts:
-
-| | Gross salary | Employer cost per year | Per hour (1,700 h) |
-| --- | --- | --- | --- |
-| Nearshore hub, Vilnius (Western Union AML Compliance Analyst, posted range) | €2,125–2,833 / month | ≈ €31,700 (mid €2,480 × 12, non-wage share 5.5%) | ≈ €19 |
-| Western Europe, Germany (AML analyst, Payscale median base) | €45,000 / year | ≈ €59,800 (EU average non-wage share 24.7%) | ≈ €35 |
-
-Sources: Western Union posting on CVbankas.lt
-(https://www.cvbankas.lt/anti-money-laundering-compliance-analyst-vilniuje/1-14049182);
-other Vilnius postings in the same range (Danske Bank €1,400–2,340, Vinted
-€1,617–2,100, Citadele €2,200–3,200, gross per month); Payscale, AML analyst,
-Germany (https://www.payscale.com/research/DE/Job=Anti-Money_Laundering_Analyst/Salary);
-non-wage shares: Eurostat (EU 24.7% in 2024, https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20250328-1;
-Lithuania 5.5% in 2025, https://ec.europa.eu/eurostat/product?code=ddn-20260331-2).
-1,700 paid hours per year is our assumption (full time minus leave and holidays).
-
-**Cost per false alarm** = hourly cost × 20 minutes: about **€6 (hub) to
-€12 (Germany)**; with 15–30 minutes, €5–18. We use **€10** as the central
-value and show €5–18 as the range. Minutes per alert and the 95% share of
-false alerts stay as above (industry estimates).
-
-**Update 2, same day — only roles that clear sanctions alerts.** "AML/KYC
-analyst" also covers due-diligence and data roles, so the salary base is now
-restricted to postings whose description is reviewing sanctions screening
-alerts (first line):
-
-| Role (posting) | Location | Gross per month |
-| --- | --- | --- |
-| Wise, Sanctions Analyst ("sanctions alert handling for all alert types") — https://wise.jobs/job/sanctions-analyst-in-tallinn-jid-134 | Tallinn | €1,875–2,000 |
-| Wise, FinCrime Operations Analyst – Sanctions ("assessing whether alerts raised by our sanctions screening systems raise any sanctions concerns") — https://wise.jobs/job/fincrime-operations-analyst-sanctions-minimum-1-weekend-shift-per-week-in-tallinn-jid-2810 | Tallinn | €2,000 + RSUs |
-| Luminor, Sanctions Screening Specialist ("investigate alerts ... against sanctions, PEP lists") — https://luminorbank.teamtailor.com/jobs/7016651-sanctions-screening-specialist | Vilnius | €2,150–3,230 |
-| Western Union, Specialist for Global Sanctions — https://en.cvbankas.lt/specialist-for-global-sanctions-aml-compliance-vilniuje/1-14065610 | Vilnius | €1,531–2,041 |
-| Danske Bank, AML Officer in Transaction Sanctions Screening — https://cvonline.lt/en/vacancy/840120/danske-bank-lithuania/aml-officer-in-transaction-sanctions-screening-inquiries | Lithuania | €1,200–1,800 |
-| Citi Sanctions Screening Hub, Sanctions Analyst — https://jobs.citi.com/job/warsaw/sanctions-analyst/287/103418109536 | Warsaw | PLN 81,660–119,240 / year (≈ €1,600–2,350 / month) |
-
-First-line sanctions analysts in these hubs earn about **€2,000 gross per
-month**. Employer cost: × 1.06 (Lithuania, non-wage share 5.5%) to × 1.33
-(EU average, 24.7%), so €25,000–32,000 per year, **€15–19 per hour**
-(1,700 h). No comparable posted salaries were found for first-line sanctions
-roles in Western Europe; the German AML-analyst median (≈ €35 per hour with
-employer costs, Update 1) is kept as the high scenario.
-
-**Cost per false alarm (20 minutes):** hub **€5–6**, Western Europe **€12**.
-With 15–30 minutes: **€4–18**. Reported as two scenarios, hub (€6) and
-Western Europe (€12), each with the range; no single "central" figure.
-This supersedes the €10 central value of Update 1.
