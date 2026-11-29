@@ -2,9 +2,12 @@
 
 Volodymyr Semerii and Robin Sandkötter · Introduction to Data Science (LTAT.02.002), University of Tartu, autumn 2026
 
+*The project was done with the assistance of Claude Opus 5.5 (Anthropic) [21]; see [Acknowledgements](#acknowledgements).*
+
 Banks must check every customer and payment against sanctions lists. The check
 runs on names, names never match exactly, and missing a real match is a legal
-failure, so screening is tuned loosely and most alerts are the wrong person.
+failure, so screening is tuned loosely and most alerts are the wrong person
+(industry estimates put 85–95% of sanctions alerts as false [19]).
 We do not ask "can we match names"; that is close to solved. We ask:
 
 > If you must almost never miss a true match, how many false alarms does that
@@ -47,12 +50,23 @@ where one is missing).
 ![Types of the remaining false alarms](reports/figures/poster-6-error-types.png)
 
 **In money (a rough estimate).** Per 10,000 alerts, of which about 9,500 are
-non-matches, analyst time for the false alarms at 99% recall comes to about
+non-matches [19], analyst time for the false alarms at 99% recall comes to about
 €1.8k–3.5k with the final model against €24k–48k with name similarity alone,
-at €6–12 per reviewed alert (salaries of first-line sanctions analysts in
-Baltic/Polish hubs and Western Europe × 20 minutes per alert). The sources and
-assumptions are in [`docs/decisions.md`](docs/decisions.md) (2026-11-29); see
-Limitations.
+at €6–12 per reviewed alert:
+
+| Input | Value | Sources |
+| --- | --- | --- |
+| Gross salary, first-line sanctions analyst, Baltic/Polish hubs | ≈ €2,000 / month | Wise, Tallinn [8, 9]; Luminor, Vilnius [10]; Western Union, Vilnius [11]; Danske Bank, Lithuania [12]; Citi, Warsaw [13] |
+| Gross salary, Western Europe (AML analyst, Germany; broader role, upper scenario) | €44,950 / year | Payscale [14] |
+| Employer costs on top of wages (non-wage share of labour costs) | 5.5% (Lithuania) to 24.7% (EU average) | Eurostat [15, 16] |
+| Paid hours per year | 1,700 | our assumption |
+| Minutes to clear one false alert | 15–30 (we use 20) | sanctions.io [17]; Retail Banker International [18] |
+| Share of alerts that are false | 85–95% (we use 95%) | NameScan [19] |
+| **Cost per false alarm** | **≈ €6 (hub) / €12 (Western Europe)**, range €4–18 | |
+
+Cross-check: Retail Banker International puts a direct review at $15–25 per
+alert [18]. Details and arithmetic: [`docs/decisions.md`](docs/decisions.md)
+(2026-11-29); see Limitations.
 
 More figures: [all models at every recall target](reports/figures/poster-4-all-models.png) ·
 [what the feature groups add](reports/figures/poster-5-features.png) ·
@@ -61,8 +75,8 @@ More figures: [all models at every recall target](reports/figures/poster-4-all-m
 
 ## How we got there
 
-- **Data.** OpenSanctions matcher training pairs: 755,540 pairs of records,
-  each judged by an analyst as the same entity or not. We keep pairs where both
+- **Data.** OpenSanctions matcher training pairs [1, 2]: 755,540 pairs of
+  records, each judged by an analyst as the same entity or not. We keep pairs where both
   sides are a Person, Company or Organization (439,194), remove self-pairs,
   duplicates and pairs with both labels (400,595 left), and leave out the 5,316
   pairs where one side has no name.
@@ -79,9 +93,12 @@ More figures: [all models at every recall target](reports/figures/poster-4-all-m
   fields are *missing* also predicts the label (AUC 0.86), so missing values
   are hidden from the model: a missing category becomes "different" and a
   missing address gets a random real value.
-- **Models.** Fuzzy name score (a bank without ML), logistic regression,
-  HistGradientBoosting, XGBoost and LightGBM. The three tree models tie on the
-  development splits; LightGBM with default settings is the final model.
+- **Models.** Fuzzy name score (a bank without ML; RapidFuzz [7]), logistic
+  regression and HistGradientBoosting (scikit-learn [6]), XGBoost [5] and
+  LightGBM [4]. The three tree models tie on the development splits, as
+  benchmarks of gradient-boosted trees on tabular data would suggest [22];
+  LightGBM with default settings is the final model. Feature contributions are
+  SHAP values [20] from LightGBM's built-in TreeSHAP.
 - **Evaluation.** Models are compared by false alarms at a fixed, very high
   recall, not by accuracy or AUC. The protocol was written down before the
   test set was touched (`docs/decisions.md`, 2026-11-28): train on train,
@@ -110,7 +127,7 @@ Every decision, with its evidence and date, is logged in
   recall (notebook 05, section 5e); we report the middle policy.
 - **The cost figures are very rough.** They only show the order of magnitude:
   minutes per alert and the share of false alerts come from industry and
-  vendor sources, and only analyst time is counted. A proper estimate (measured
+  vendor sources [17–19], and only analyst time is counted. A proper estimate (measured
   review times, full cost per analyst in a bank) is open for future work.
 - **Early development runs saw today's test pairs.** Before the split existed,
   the first model comparisons (uncleaned data) ran on all pairs. The decisions
@@ -178,12 +195,50 @@ hold the development results on the cleaned data.
 
 ## Data and licence
 
-- Pairs: OpenSanctions matcher training data, 2025-12-09
-  ([docs](https://www.opensanctions.org/docs/opensource/pairs/),
-  [benchmark paper](https://arxiv.org/abs/2603.11051)).
+- Pairs: OpenSanctions matcher training data, 2025-12-09 [1, 2].
 - Entity export: OpenSanctions `targets.simple.csv`, default collection,
-  2026-11-28.
+  2026-11-28 [3].
 - Both are © OpenSanctions under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
   (non-commercial use, attribution). They are not included in this repository,
   and no derived dataset is published.
 - Code: MIT licence, see [`LICENSE`](LICENSE).
+
+## Acknowledgements
+
+The project was done with the assistance of Claude Opus 5.5 (Anthropic) [21],
+used for code, analysis, an independent pre-test audit of the pipeline, the
+literature and cost research, and drafting text. All decisions, results and
+their verification are logged in `docs/decisions.md`; the authors are
+responsible for the content.
+
+## References
+
+Data and benchmark
+1. OpenSanctions. *Matcher training data (pairs), release 2025-12-09.* https://www.opensanctions.org/docs/opensource/pairs/ (data: https://data.opensanctions.org/contrib/training/pairs-20251209.json.gz)
+2. Smith, C., Sesodia, M., Lindenberg, F., & Schroeder de Witt, C. (2026). *OpenSanctions Pairs: Large-Scale Entity Matching with LLMs.* arXiv:2603.11051. https://arxiv.org/abs/2603.11051
+3. OpenSanctions. *Default collection, `targets.simple.csv`, export of 2026-11-28.* https://data.opensanctions.org/datasets/latest/default/targets.simple.csv
+
+Software and methods
+4. Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y. (2017). *LightGBM: A Highly Efficient Gradient Boosting Decision Tree.* NeurIPS 2017. https://papers.nips.cc/paper/6907-lightgbm-a-highly-efficient-gradient-boosting-decision-tree
+5. Chen, T., & Guestrin, C. (2016). *XGBoost: A Scalable Tree Boosting System.* KDD 2016. https://doi.org/10.1145/2939672.2939785
+6. Pedregosa, F., et al. (2011). *Scikit-learn: Machine Learning in Python.* Journal of Machine Learning Research, 12, 2825–2830. https://jmlr.org/papers/v12/pedregosa11a.html
+7. Bachmann, M. *RapidFuzz.* https://github.com/rapidfuzz/RapidFuzz
+
+Cost estimate (salaries, labour costs, alert handling; accessed 2026-11-29)
+8. Wise. *Sanctions Analyst, Tallinn* (job posting). https://wise.jobs/job/sanctions-analyst-in-tallinn-jid-134
+9. Wise. *FinCrime Operations Analyst – Sanctions, Tallinn* (job posting). https://wise.jobs/job/fincrime-operations-analyst-sanctions-minimum-1-weekend-shift-per-week-in-tallinn-jid-2810
+10. Luminor. *Sanctions Screening Specialist, Vilnius* (job posting). https://luminorbank.teamtailor.com/jobs/7016651-sanctions-screening-specialist
+11. Western Union. *Specialist for Global Sanctions, AML Compliance, Vilnius* (job posting). https://en.cvbankas.lt/specialist-for-global-sanctions-aml-compliance-vilniuje/1-14065610
+12. Danske Bank. *AML Officer in Transaction Sanctions Screening Inquiries* (job posting). https://cvonline.lt/en/vacancy/840120/danske-bank-lithuania/aml-officer-in-transaction-sanctions-screening-inquiries
+13. Citi. *Sanctions Analyst, Warsaw* (job posting). https://jobs.citi.com/job/warsaw/sanctions-analyst/287/103418109536
+14. Payscale. *Average Anti-Money Laundering Analyst Salary in Germany* (2026). https://www.payscale.com/research/DE/Job=Anti-Money_Laundering_Analyst/Salary
+15. Eurostat (2025). *EU hourly labour costs ranged from €11 to €55 in 2024.* https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20250328-1
+16. Eurostat (2026). *EU hourly labour costs ranged from €12 to €57 in 2025.* https://ec.europa.eu/eurostat/product?code=ddn-20260331-2
+17. sanctions.io. *Building the business case for AML screening technology.* https://www.sanctions.io/blog/building-the-business-case-for-aml-screening-technology
+18. Retail Banker International. *Why 99 percent of sanctions screening alerts are false positives.* https://www.retailbankerinternational.com/comment/why-99-percent-sanctions-screening-alerts-false-positives/
+19. NameScan. *The cost of false positives in AML.* https://namescan.io/insights/insights-cost-of-false-positives-aml/
+
+Explanation and context
+20. Lundberg, S. M., & Lee, S.-I. (2017). *A Unified Approach to Interpreting Model Predictions.* NeurIPS 2017. https://arxiv.org/abs/1705.07874
+21. Anthropic (2026). *Claude Opus 5.5* [large language model]. https://www.anthropic.com/claude
+22. Grinsztajn, L., Oyallon, E., & Varoquaux, G. (2022). *Why do tree-based models still outperform deep learning on typical tabular data?* NeurIPS 2022. https://arxiv.org/abs/2207.08815
