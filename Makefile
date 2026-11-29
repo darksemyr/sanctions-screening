@@ -1,4 +1,4 @@
-.PHONY: setup data profile features-name features-record features test evaluate-dry evaluate all clean
+.PHONY: setup data profile features-name features-record features test evaluate-dry evaluate figures all clean
 
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -25,6 +25,9 @@ evaluate-dry:
 
 evaluate:
 	python scripts/04_evaluate.py
+
+figures:
+	python scripts/05_poster_figures.py
 
 all: data profile test
 

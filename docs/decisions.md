@@ -405,3 +405,14 @@ guarantee 100% on new data, our recall counts only pairs the first screening
 stage proposed, and the labels are analyst decisions with known noise.
 Banks set thresholds to a risk appetite rather than to zero misses, so we
 report the whole curve (95–99.5%) and use 99% as the main operating point.
+
+## 2026-11-29 — Poster figures: `make figures`
+
+`scripts/05_poster_figures.py` draws the three poster figures from
+`final_results_test.csv`. For the cost curve it re-scores test with the frozen
+pipeline (same code and seed) and asserts that the numbers equal the saved
+results, so no choice is made on test. Colours: blues for the older
+approaches, accent `#c2378f` for the final model (validated against the
+nearest blue: CVD ΔE 8.9, normal-vision ΔE 24.4, contrast ≥ 3:1 on white).
+Every bar and marked point carries its value as text, so colour is never the
+only cue. Ratio in the headline: 41.72% / 3.08% = 13.6×.
