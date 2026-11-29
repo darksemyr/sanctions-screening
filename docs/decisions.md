@@ -423,3 +423,22 @@ threshold chosen on val; 211 false alarms among 7,086 val negatives (2.98%,
 same as the dry run). "Identical name" (`n_exact_name`) gets SHAP 0: on all
 400,595 pairs it is 1 exactly when `n_sim_sort` = 1, so it adds nothing the
 similarity score does not already carry.
+
+## 2026-11-29 — Notebook 05 follows the address fix
+
+Notebook 05 builds its own "no missing information" variant (section 5). Its
+numeric stand-in (`r_dob_year_gap`, `r_address_sim`) was still the median; it
+is now a real value drawn at random with a fixed seed, the same rule as
+`record_features.apply_missing_policy` (entry of 2026-11-28). Notebook 05 is
+re-run, and its conclusions are rewritten from the new outputs.
+
+## 2026-11-29 — Notebook text, README and licence brought up to the final state
+
+- The conclusions and findings of notebooks 05, 07, 08 and 09 were rewritten
+  from their re-run outputs (cleaned data, address fix); every number in the
+  text was checked against the saved output. Outputs are cleared in git.
+- README rewritten around the final test results, with limitations and the
+  reproduction steps. Notebook 02 (cleaning and split) is a step of the
+  pipeline: it writes `pairs_clean.parquet` and `pairs_split.parquet`.
+- Code licensed MIT; the OpenSanctions data stay under CC BY-NC 4.0 and are
+  not in the repository.
