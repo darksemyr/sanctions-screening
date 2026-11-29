@@ -315,3 +315,44 @@ The protocol of 2026-11-28 is now code: `src/screening/evaluate.py`,
   Checked against a brute-force search over all distinct scores on val.
 - Dry run on val (LightGBM name + record, 99% recall): 2.98% false alarms;
   fuzzy-only baseline: 43.0%. Consistent with notebook 07.
+
+## 2026-11-29 — Cost scenario: what a false alarm costs (European figures)
+
+The model gives a false-alarm rate; the poster and README translate it into
+analyst cost. This is an illustrative scenario, not a measurement: we have no
+cost data of our own.
+
+**Cost of one review = hourly labour cost of a bank employee × minutes per alert.**
+
+- **Hourly labour cost (official, not a vendor).** Eurostat, Labour cost
+  structural statistics: financial and insurance activities (NACE K)
+  €49.2 per hour in 2020, 70.4% above the EU average of €28.7.
+  https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Labour_cost_structural_statistics_-_levels
+  Eurostat's 2025 estimate for the whole EU economy is €34.9 per hour
+  (https://ec.europa.eu/eurostat/product?code=ddn-20260331-2). Assuming the
+  financial sector keeps its 70.4% premium: about €59 per hour in 2025. We
+  use €49 (2020, measured) as the low and €59 (2025, estimated) as the
+  central value.
+- **Minutes per alert (industry estimates; no independent measurement found).**
+  15–30 minutes for a straightforward name-match review
+  (sanctions.io, https://www.sanctions.io/blog/building-the-business-case-for-aml-screening-technology;
+  Retail Banker International, https://www.retailbankerinternational.com/comment/why-99-percent-sanctions-screening-alerts-false-positives/).
+  Central value 20 minutes, range 15–30.
+- **Result:** about €20 per false alarm (central), range €12–30.
+  Cross-check: Retail Banker International puts a direct review at $15–25
+  per alert, in the same range.
+- **Share of false alerts at a bank** (needed to scale per 10,000 alerts):
+  85–95% in industry estimates (NameScan,
+  https://namescan.io/insights/insights-cost-of-false-positives-aml/). We use 95%.
+
+**How it is used.** Per 10,000 alerts from the first screening stage, 9,500
+are non-matches; our false-alarm rate is the share of those that still reach
+an analyst. Cost = 9,500 × false-alarm rate × €20, shown for each model with
+the €12–30 range.
+
+**Caveats, stated next to every cost figure:** (1) the minutes per alert and
+the share of false alerts come from vendors and trade press that sell
+false-positive reduction; (2) our negative pairs already passed the first
+screening stage (decisions 2026-10-28), so a bank's own rate may differ;
+(3) the cost of a missed true match (fines, legal risk) is not modelled: it is
+why recall is fixed at 95–99.5% in the first place.
