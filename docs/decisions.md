@@ -380,3 +380,29 @@ Lithuania 5.5% in 2025, https://ec.europa.eu/eurostat/product?code=ddn-20260331-
 €12 (Germany)**; with 15–30 minutes, €5–18. We use **€10** as the central
 value and show €5–18 as the range. Minutes per alert and the 95% share of
 false alerts stay as above (industry estimates).
+
+**Update 2, same day — only roles that clear sanctions alerts.** "AML/KYC
+analyst" also covers due-diligence and data roles, so the salary base is now
+restricted to postings whose description is reviewing sanctions screening
+alerts (first line):
+
+| Role (posting) | Location | Gross per month |
+| --- | --- | --- |
+| Wise, Sanctions Analyst ("sanctions alert handling for all alert types") — https://wise.jobs/job/sanctions-analyst-in-tallinn-jid-134 | Tallinn | €1,875–2,000 |
+| Wise, FinCrime Operations Analyst – Sanctions ("assessing whether alerts raised by our sanctions screening systems raise any sanctions concerns") — https://wise.jobs/job/fincrime-operations-analyst-sanctions-minimum-1-weekend-shift-per-week-in-tallinn-jid-2810 | Tallinn | €2,000 + RSUs |
+| Luminor, Sanctions Screening Specialist ("investigate alerts ... against sanctions, PEP lists") — https://luminorbank.teamtailor.com/jobs/7016651-sanctions-screening-specialist | Vilnius | €2,150–3,230 |
+| Western Union, Specialist for Global Sanctions — https://en.cvbankas.lt/specialist-for-global-sanctions-aml-compliance-vilniuje/1-14065610 | Vilnius | €1,531–2,041 |
+| Danske Bank, AML Officer in Transaction Sanctions Screening — https://cvonline.lt/en/vacancy/840120/danske-bank-lithuania/aml-officer-in-transaction-sanctions-screening-inquiries | Lithuania | €1,200–1,800 |
+| Citi Sanctions Screening Hub, Sanctions Analyst — https://jobs.citi.com/job/warsaw/sanctions-analyst/287/103418109536 | Warsaw | PLN 81,660–119,240 / year (≈ €1,600–2,350 / month) |
+
+First-line sanctions analysts in these hubs earn about **€2,000 gross per
+month**. Employer cost: × 1.06 (Lithuania, non-wage share 5.5%) to × 1.33
+(EU average, 24.7%), so €25,000–32,000 per year, **€15–19 per hour**
+(1,700 h). No comparable posted salaries were found for first-line sanctions
+roles in Western Europe; the German AML-analyst median (≈ €35 per hour with
+employer costs, Update 1) is kept as the high scenario.
+
+**Cost per false alarm (20 minutes):** hub **€5–6**, Western Europe **€12**.
+With 15–30 minutes: **€4–18**. Reported as two scenarios, hub (€6) and
+Western Europe (€12), each with the range; no single "central" figure.
+This supersedes the €10 central value of Update 1.
