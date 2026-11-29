@@ -96,6 +96,17 @@ def test_policy_different_removes_missing():
     rf.check_contract(f, 3, "different")
 
 
+def test_policy_different_draws_real_addresses():
+    raw = rf.compute(_table())
+    pool = [0.2, 0.5, 0.9]
+    a = rf.apply_missing_policy(raw, "different", address_fill=pool, seed=1)
+    b = rf.apply_missing_policy(raw, "different", address_fill=pool, seed=1)
+    assert a["r_address_sim"].iloc[0] == 1.0                 # a real value is untouched
+    assert set(a["r_address_sim"].iloc[1:]) <= set(pool)      # filled values come from the pool
+    assert list(a["r_address_sim"]) == list(b["r_address_sim"])  # same seed, same values
+    rf.check_contract(a, 3, "different")
+
+
 def test_contract_catches_missing_left():
     with pytest.raises(ValueError):
         rf.check_contract(rf.compute(_table()), 3, "different")

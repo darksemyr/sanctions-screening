@@ -36,7 +36,7 @@ as more alarming than it is.
 
 ## 2026-11-13 — Name frequency: source, counting unit, duplicates, bands
 
-Explored in `notebooks/03-rs-name-frequency.ipynb`. Not yet in `src/`.
+Explored in `notebooks/03-name-frequency.ipynb`. Not yet in `src/`.
 
 **Source: `targets.simple`, not `names.txt`.** Both from the OpenSanctions
 default collection, downloaded 2026-11-11 (the pairs are from 2025-12-09; older
@@ -94,7 +94,7 @@ information. To re-run after the cleaning.
 
 ## 2026-11-16 — Label leaks and data traps
 
-Checked in `notebooks/06-rs-label-leakage-checks.ipynb` on the uncleaned pairs
+Checked in `notebooks/06-label-leakage-checks.ipynb` on the uncleaned pairs
 (439,194). Each property was tested on its own as a predictor of the label
 (AUC; 0.5 = chance). Anything that predicts the label without reading the
 names describes the labelling process, not the entities, and must never become
@@ -170,7 +170,7 @@ fixed in advance; all numbers above are from the uncleaned in-scope pairs.
 
 **Decision.** The record side uses 4 features. Code:
 `src/screening/record_features.py`, run with `make features-record`.
-Evidence: notebook 05 (cleaned pairs, Vova's train + val only, 5 splits by
+Evidence: notebook 05 (cleaned pairs, train + val only, 5 splits by
 person group, LightGBM).
 
 | Feature | What it measures |
@@ -207,9 +207,9 @@ We report the range: comparing values cuts false alarms by 0.6–1.1 pp; the
 rest up to 1.4 pp comes from the missingness pattern. Reweighting to remove
 the pattern was considered and left out as too complex for what it adds.
 
-## 2026-11-25 — Evaluation: Vova's test set stays closed, development splits by person group
+## 2026-11-25 — Evaluation: the test set stays closed, development splits by person group
 
-**Decision.** Vova's split (`pairs_split.parquet`, notebook 02) is fixed:
+**Decision.** The split (`pairs_split.parquet`, notebook 02) is fixed:
 train / val / test = 60 / 20 / 20 by entity group (groups from positive pairs
 only, so a positive pair never crosses splits; negative pairs across splits
 are dropped). All development work (feature choice, model comparison, error
@@ -239,4 +239,79 @@ false alarms at 99% / 99.5% recall:
 
 Reproduced exactly from the feature files written by `make features`
 (check run, 2026-11-25). Notebook 07 compares the models on these features;
-the final number comes from Vova's test pairs.
+the final number comes from the test pairs.
+
+## 2026-11-28 — Entity export re-downloaded for the final run
+
+**Decision.** The name frequencies now come from the `targets.simple` export of
+2026-11-28 (1,254,048 entities; the 2026-11-11 export had 1,248,755). The
+download URL always serves the current export, so anyone reproducing the repo
+gets a newer file than ours; using a public, re-downloadable file is more
+useful to a reader than exact numbers from a file nobody else can get.
+`config.TARGETS_SIMPLE` holds the file name, and notebooks 03, 04 and 06 read
+it from there. Everything from `make features` onwards is re-run on this
+export, so the numbers in the entries above (dated 2026-11-25 and earlier) are
+superseded by the final run.
+
+## 2026-11-28 — Missing address: random real value instead of the median
+
+**Problem** (found in an independent pre-test audit, confirmed on the data).
+Under `R_MISSING_POLICY = "different"`, every missing `r_address_sim` got the
+same value, the train + val median (0.74468). All 168,705 development pairs
+without an address had exactly that value; among real addresses it occurs 11
+times. A tree can isolate the constant, so the model still saw "no address",
+which the policy is meant to hide (87% positive without an address, 50% with
+one).
+
+**Decision.** A missing address similarity is replaced by a real value drawn
+at random from the train + val pairs that have an address (seed
+`config.RANDOM_SEED`). The filled values then look like real ones, and
+missingness is hidden for the address the same way it already was for the
+categorical fields. Code: `record_features.apply_missing_policy`,
+`scripts/03b_record_features.py`; test `test_policy_different_draws_real_addresses`.
+
+**Effect** (audit, 5 group splits on train + val, LightGBM, 99% recall):
+2.85% → about 3.10% false alarms, worse in all 5 splits. The earlier figure
+was optimistic for the reason above. To be confirmed by the re-run of 07.
+
+## 2026-11-28 — Final evaluation protocol, fixed before the test set is used
+
+Written down before the one-time test run, so the run cannot be tuned to it.
+
+- **Training and threshold.** Every model is trained on `train` only. The
+  thresholds for 95 / 98 / 99 / 99.5% recall are chosen on `val`. The `test`
+  pairs are scored once with these thresholds. No refit on train + val after
+  the threshold is chosen (the threshold belongs to the fitted model).
+- **Reported on test:** false-alarm rate (false alarms / negatives) and the
+  recall actually reached, with a 95% interval from a bootstrap over entity
+  groups. Precision and alerts per 1,000 pairs depend on the share of
+  positives (train 71%, val 87%, test 88%) and are not headline numbers.
+- **Models** (all with the settings chosen in notebook 07, LightGBM setting 0):
+  (a) fuzzy-only baseline: `n_sim_sort` as the score, no training (a bank
+  without an ML layer); (b) logistic regression, name + record;
+  (c) LightGBM, name features only; (d) LightGBM, name + record (final model);
+  (e) LightGBM, name + record without the `n_freq_*` features (their residual
+  leakage, see the entry of 2026-11-13).
+- **Pairs without a name on one side are excluded from the evaluation** of
+  all models (4,279 development pairs, 99.7% positive). The project compares
+  two names; with a missing name there is nothing to compare, and the
+  fuzzy-only score cannot rank them. The excluded count is reported.
+- **Giant component / rest** on test: computed from the test pairs only.
+- The run is tied to a commit: everything is committed before it starts.
+
+## 2026-11-29 — Final evaluation implemented: `make evaluate`
+
+The protocol of 2026-11-28 is now code: `src/screening/evaluate.py`,
+`scripts/04_evaluate.py`, tests in `tests/test_evaluate.py`.
+
+- `make evaluate-dry` runs everything with `val` in place of `test` (code
+  check; thresholds and evaluation on the same pairs, so recall is met
+  exactly). Its outputs are gitignored.
+- `make evaluate` is the one-time run on `test`. It refuses to start with
+  uncommitted changes and writes `reports/02-final-results.md` and
+  `reports/figures/cost-curve-test.png`.
+- Threshold rule: the highest score t such that alarming on all pairs with
+  score >= t finds the target share of positives on val; ties are alarms.
+  Checked against a brute-force search over all distinct scores on val.
+- Dry run on val (LightGBM name + record, 99% recall): 2.98% false alarms;
+  fuzzy-only baseline: 43.0%. Consistent with notebook 07.

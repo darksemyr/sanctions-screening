@@ -16,3 +16,8 @@ ds_sanctions/
 # Local copy of a notebook WITH outputs, for reading. Never committed:
 # outputs hold local paths and entity names.
 *.executed.ipynb
+
+# Dry run of the final evaluation (on val): a code check, not a result
+reports/02-final-results-dry-run.md
+reports/figures/cost-curve-val.png
+data/processed/final_results_val.csv

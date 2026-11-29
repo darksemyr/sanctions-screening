@@ -22,7 +22,7 @@ RAW_PAIRS = DATA_RAW / "pairs-20251209.json.gz"
 
 PAIRS_FLAT = DATA_INTERIM / "pairs_flat.parquet"
 PAIRS_SCOPED = DATA_INTERIM / "pairs_scoped.parquet"
-# Written by notebooks/02-vs-eda-cleaning-split.ipynb (Vova).
+# Written by notebooks/02-eda-cleaning-split.ipynb.
 # In scope on both sides, self-pairs removed, duplicate pairs removed after
 # normalising the order of the two sides. One row per pair_id.
 PAIRS_CLEAN = DATA_PROCESSED / "pairs_clean.parquet"
@@ -50,8 +50,8 @@ NAMES_TXT = DATA_RAW / "names.txt"
 # defined in the owner's section below. Categorical columns never NaN.
 # Numeric columns may be NaN where a value is undefined (e.g. n_sim_core for
 # persons); HistGradientBoosting, LightGBM and XGBoost handle NaN natively.
-FEATURES_NAME = DATA_PROCESSED / "features_name.parquet"      # Person A
-FEATURES_RECORD = DATA_PROCESSED / "features_record.parquet"  # Person B
+FEATURES_NAME = DATA_PROCESSED / "features_name.parquet"
+FEATURES_RECORD = DATA_PROCESSED / "features_record.parquet"
 FEATURES = DATA_PROCESSED / "features.parquet"                # merged by 03_features.py
 
 # --- Scope decision, made 2026-10-28 -----------------------------------
@@ -81,14 +81,18 @@ LIST_PROPS = (
 
 RANDOM_SEED = 42
 
-# --- Name features (Person A) -------------------------------------------
+# --- Name features ----------------------------------------------------
 # Category lists and parameters for name features go here, and only here.
 # Code: src/screening/name_features.py, runner: scripts/03a_name_features.py.
 # Reasoning: docs/decisions.md and notebooks 03 + 04.
 
 # OpenSanctions entity export (one row per entity, aliases ";"-separated).
 # Used to count how many entities carry a name or a word (frequency bands).
-TARGETS_SIMPLE = DATA_RAW / "targets.simple-20261111.csv"
+# The URL always serves today's export, and OpenSanctions updates it daily, so
+# the date in the file name is the download date. A newer export shifts the
+# name frequencies slightly; change the date here when you download again.
+# Final results use the export of 2026-11-28 (1,254,048 entities).
+TARGETS_SIMPLE = DATA_RAW / "targets.simple-20261128.csv"
 
 # Cap on names + aliases per side; a few entities have hundreds.
 MAX_NAMES = 30
@@ -116,7 +120,7 @@ N_CATEGORIES = {
 N_FEATURES = N_NUMERIC + list(N_CATEGORIES)
 
 
-# --- Record features (Person B, taken over by Robin) ---------------------
+# --- Record features --------------------------------------------------
 # Category lists and parameters for record features go here, and only here.
 # Code: src/screening/record_features.py, runner: scripts/03b_record_features.py.
 # Reasoning: docs/decisions.md (2026-11-25) and notebook 05 (sections 5b-5f).
@@ -140,8 +144,10 @@ R_FEATURES = list(R_CATEGORIES) + R_NUMERIC
 # Which fields are missing predicts the label (presence pattern AUC 0.86):
 # it describes how the lists were built, not the entities. So by default the
 # model cannot see it:
-#   "different": "missing" -> "different", missing r_address_sim -> median of
-#                Vova's train + val pairs (main result: 2.71% at 99% recall)
+#   "different": "missing" -> "different", missing r_address_sim -> a real
+#                value drawn at random from the train + val pairs (main result).
+#                Until 2026-11-28 the median was used; a tree could isolate that
+#                constant and still see "no address" (docs/decisions.md).
 #   "keep":      "missing" stays a category, r_address_sim stays NaN
 #                (optimistic: 2.47%)
 R_MISSING_POLICY = "different"

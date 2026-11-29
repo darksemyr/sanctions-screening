@@ -2,8 +2,8 @@
 
 For looking at things, not for producing results.
 
-Name them `NN-initials-topic.ipynb`, e.g. `01-vs-first-look.ipynb`, so two
-people do not both create `Untitled.ipynb` and collide in git.
+Name them `NN-topic.ipynb`, e.g. `01-first-look.ipynb`, numbered in the order
+they are meant to be read.
 
 If something here turns into a result that belongs in the report, move the
 code into `src/screening/` and run it from a script. Notebooks explore,

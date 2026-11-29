@@ -25,13 +25,15 @@ git clone <this repo> && cd sanctions-screening
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt   # on Windows activate with .venv\Scripts\activate
 
-# download the data (391 MB, not in git)
+# download the data (not in git): the pairs (391 MB) and the entity export (480 MB)
 curl -L -o data/raw/pairs-20251209.json.gz \
   https://data.opensanctions.org/contrib/training/pairs-20251209.json.gz
+curl -L -o data/raw/targets.simple-20261128.csv \
+  https://data.opensanctions.org/datasets/latest/default/targets.simple.csv
 
 make data      # ~95s: nested JSON -> flat parquet
 make profile   # ~20s: writes reports/01-data-profile.md
-make features-name   # ~10 min: name features (needs data/raw/targets.simple-20261111.csv, see below)
+make features-name   # ~10 min: name features (needs the entity export, see Data)
 make features-record # ~3 min: record features (needs pairs_clean + pairs_split from notebook 02)
 make test      # all tests
 ```
@@ -84,8 +86,12 @@ entity records are the same real-world entity.
 - Benchmark paper: https://arxiv.org/abs/2603.11051
 
 Second file, for the name-frequency features: the OpenSanctions entity export
-`targets.simple.csv` (default collection, one row per entity). We use the
-export of 2026-11-11. Save it as `data/raw/targets.simple-20261111.csv`.
+`targets.simple.csv` (default collection, one row per entity). Our results
+use the export of 2026-11-28, saved as `data/raw/targets.simple-20261128.csv`.
+The URL always serves the current export, which OpenSanctions updates daily.
+A later download changes the name frequencies a little, so expect small
+differences in the numbers; if you save it under another date, change
+`TARGETS_SIMPLE` in `src/screening/config.py`.
 
 - Source: https://data.opensanctions.org/datasets/latest/default/targets.simple.csv
 - Why this file and not `names.txt`: docs/decisions.md, 2026-11-13.
@@ -104,6 +110,15 @@ From the first profiling run, all reproducible with `make all`:
   Organization. The other 316,346 are Occupancy, Succession, Position and
   similar, which link a person to a job rather than comparing two names, plus
   mixed pairs such as Company / LegalEntity.
+- **Left out on purpose, although they carry names:** vessels (7,550
+  Vessel / Vessel pairs), generic legal entities (6,424 LegalEntity /
+  LegalEntity pairs) and aircraft (84). Vessels and aircraft are usually
+  identified by registration numbers (IMO, tail number) rather than by name,
+  and LegalEntity is the generic type for records where the source does not
+  say whether it is a person or a company. Mixing them in would blur what our
+  false-alarm rate means.
+  Extending the model to these types is future work (docs/decisions.md,
+  2026-10-28).
 - Both sides carry a name in 98.8% of in-scope rows. A birth date on both
   sides: 49.2%. An ID number on both sides: only 9.1%.
 - 6.4% of pairs are written in two different scripts.
