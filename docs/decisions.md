@@ -384,3 +384,24 @@ false-positive reduction; (2) our negative pairs already passed the first
 screening stage (decisions 2026-10-28), so a bank's own rate may differ;
 (3) the cost of a missed true match (fines, legal risk) is not modelled: it is
 why recall is fixed at 95–99.5% in the first place.
+
+## 2026-11-29 — Why the operating point is 99% recall, not 100%
+
+Checked after the final run, on test, with the final model (LightGBM, name +
+record; thresholds from val). Post-hoc illustration only: nothing in the model
+or the reported results was changed because of it.
+
+| Target recall | False alarms | True matches missed on test |
+| --- | --- | --- |
+| 99% | 3.1% | 467 |
+| 99.5% | 4.4% | 223 |
+| 99.9% | 15.7% | 58 |
+| 100% | 89.7% | 0 |
+
+The last true matches look like non-matches (other script, conflicting birth
+dates, near-empty records, some likely label errors), so reaching all of them
+means alarming on almost everything. In addition, 100% on val does not
+guarantee 100% on new data, our recall counts only pairs the first screening
+stage proposed, and the labels are analyst decisions with known noise.
+Banks set thresholds to a risk appetite rather than to zero misses, so we
+report the whole curve (95–99.5%) and use 99% as the main operating point.
