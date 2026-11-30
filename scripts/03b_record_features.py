@@ -3,12 +3,13 @@
     python scripts/03b_record_features.py            # all pairs, ~3 min
     python scripts/03b_record_features.py --sample 2000
 
-Reads  config.PAIRS_INPUT and config.PAIRS_SPLIT (for the address median)
+Reads  config.PAIRS_INPUT and config.PAIRS_SPLIT (for the address stand-in)
 Writes config.FEATURES_RECORD (pair_id + 4 r_ columns), with the missing
 values handled as set in config.R_MISSING_POLICY.
 
-The median used for missing addresses comes from Vova's train + val pairs
-only, never from his test pairs.
+A missing address similarity is replaced by a real one, drawn at random
+(seed config.RANDOM_SEED) from the train + val pairs that have an address;
+never from the test pairs. See docs/decisions.md, 2026-11-28.
 """
 import argparse
 import sys
@@ -49,11 +50,12 @@ def main() -> int:
     if C.R_MISSING_POLICY == "different":
         split = pd.read_parquet(C.PAIRS_SPLIT, columns=["pair_id", "split"])
         dev_ids = split.loc[split["split"].isin(["train", "val"]), "pair_id"]
-        fill = raw.loc[raw["pair_id"].isin(dev_ids), "r_address_sim"].median()
-        print(f"missing policy: 'different'; missing address -> {fill:.4f} (median of train + val)")
+        fill = raw.loc[raw["pair_id"].isin(dev_ids), "r_address_sim"].dropna().to_numpy()
+        print(f"missing policy: 'different'; missing address -> random draw from "
+              f"{len(fill):,} real train + val values (seed {C.RANDOM_SEED})")
     else:
         print(f"missing policy: '{C.R_MISSING_POLICY}'")
-    feats = rf.apply_missing_policy(raw, C.R_MISSING_POLICY, fill)
+    feats = rf.apply_missing_policy(raw, C.R_MISSING_POLICY, fill, seed=C.RANDOM_SEED)
     rf.check_contract(feats, len(pairs), C.R_MISSING_POLICY)
 
     if args.sample:

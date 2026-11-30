@@ -36,7 +36,7 @@ as more alarming than it is.
 
 ## 2026-11-13 — Name frequency: source, counting unit, duplicates, bands
 
-Explored in `notebooks/03-rs-name-frequency.ipynb`. Not yet in `src/`.
+Explored in `notebooks/03-name-frequency.ipynb`. Not yet in `src/`.
 
 **Source: `targets.simple`, not `names.txt`.** Both from the OpenSanctions
 default collection, downloaded 2026-11-11 (the pairs are from 2025-12-09; older
@@ -94,7 +94,7 @@ information. To re-run after the cleaning.
 
 ## 2026-11-16 — Label leaks and data traps
 
-Checked in `notebooks/06-rs-label-leakage-checks.ipynb` on the uncleaned pairs
+Checked in `notebooks/06-label-leakage-checks.ipynb` on the uncleaned pairs
 (439,194). Each property was tested on its own as a predictor of the label
 (AUC; 0.5 = chance). Anything that predicts the label without reading the
 names describes the labelling process, not the entities, and must never become
@@ -170,7 +170,7 @@ fixed in advance; all numbers above are from the uncleaned in-scope pairs.
 
 **Decision.** The record side uses 4 features. Code:
 `src/screening/record_features.py`, run with `make features-record`.
-Evidence: notebook 05 (cleaned pairs, Vova's train + val only, 5 splits by
+Evidence: notebook 05 (cleaned pairs, train + val only, 5 splits by
 person group, LightGBM).
 
 | Feature | What it measures |
@@ -207,9 +207,9 @@ We report the range: comparing values cuts false alarms by 0.6–1.1 pp; the
 rest up to 1.4 pp comes from the missingness pattern. Reweighting to remove
 the pattern was considered and left out as too complex for what it adds.
 
-## 2026-11-25 — Evaluation: Vova's test set stays closed, development splits by person group
+## 2026-11-25 — Evaluation: the test set stays closed, development splits by person group
 
-**Decision.** Vova's split (`pairs_split.parquet`, notebook 02) is fixed:
+**Decision.** The split (`pairs_split.parquet`, notebook 02) is fixed:
 train / val / test = 60 / 20 / 20 by entity group (groups from positive pairs
 only, so a positive pair never crosses splits; negative pairs across splits
 are dropped). All development work (feature choice, model comparison, error
@@ -239,4 +239,206 @@ false alarms at 99% / 99.5% recall:
 
 Reproduced exactly from the feature files written by `make features`
 (check run, 2026-11-25). Notebook 07 compares the models on these features;
-the final number comes from Vova's test pairs.
+the final number comes from the test pairs.
+
+## 2026-11-28 — Entity export re-downloaded for the final run
+
+**Decision.** The name frequencies now come from the `targets.simple` export of
+2026-11-28 (1,254,048 entities; the 2026-11-11 export had 1,248,755). The
+download URL always serves the current export, so anyone reproducing the repo
+gets a newer file than ours; using a public, re-downloadable file is more
+useful to a reader than exact numbers from a file nobody else can get.
+`config.TARGETS_SIMPLE` holds the file name, and notebooks 03, 04 and 06 read
+it from there. Everything from `make features` onwards is re-run on this
+export, so the numbers in the entries above (dated 2026-11-25 and earlier) are
+superseded by the final run.
+
+## 2026-11-28 — Missing address: random real value instead of the median
+
+**Problem** (found in an independent pre-test audit, confirmed on the data).
+Under `R_MISSING_POLICY = "different"`, every missing `r_address_sim` got the
+same value, the train + val median (0.74468). All 168,705 development pairs
+without an address had exactly that value; among real addresses it occurs 11
+times. A tree can isolate the constant, so the model still saw "no address",
+which the policy is meant to hide (87% positive without an address, 50% with
+one).
+
+**Decision.** A missing address similarity is replaced by a real value drawn
+at random from the train + val pairs that have an address (seed
+`config.RANDOM_SEED`). The filled values then look like real ones, and
+missingness is hidden for the address the same way it already was for the
+categorical fields. Code: `record_features.apply_missing_policy`,
+`scripts/03b_record_features.py`; test `test_policy_different_draws_real_addresses`.
+
+**Effect** (audit, 5 group splits on train + val, LightGBM, 99% recall):
+2.85% → about 3.10% false alarms, worse in all 5 splits. The earlier figure
+was optimistic for the reason above. To be confirmed by the re-run of 07.
+
+## 2026-11-28 — Final evaluation protocol, fixed before the test set is used
+
+Written down before the one-time test run, so the run cannot be tuned to it.
+
+- **Training and threshold.** Every model is trained on `train` only. The
+  thresholds for 95 / 98 / 99 / 99.5% recall are chosen on `val`. The `test`
+  pairs are scored once with these thresholds. No refit on train + val after
+  the threshold is chosen (the threshold belongs to the fitted model).
+- **Reported on test:** false-alarm rate (false alarms / negatives) and the
+  recall actually reached, with a 95% interval from a bootstrap over entity
+  groups. Precision and alerts per 1,000 pairs depend on the share of
+  positives (train 71%, val 87%, test 88%) and are not headline numbers.
+- **Models** (all with the settings chosen in notebook 07, LightGBM setting 0):
+  (a) fuzzy-only baseline: `n_sim_sort` as the score, no training (a bank
+  without an ML layer); (b) logistic regression, name + record;
+  (c) LightGBM, name features only; (d) LightGBM, name + record (final model);
+  (e) LightGBM, name + record without the `n_freq_*` features (their residual
+  leakage, see the entry of 2026-11-13).
+- **Pairs without a name on one side are excluded from the evaluation** of
+  all models (4,279 development pairs, 99.7% positive). The project compares
+  two names; with a missing name there is nothing to compare, and the
+  fuzzy-only score cannot rank them. The excluded count is reported.
+- **Giant component / rest** on test: computed from the test pairs only.
+- The run is tied to a commit: everything is committed before it starts.
+
+## 2026-11-29 — Final evaluation implemented: `make evaluate`
+
+The protocol of 2026-11-28 is now code: `src/screening/evaluate.py`,
+`scripts/04_evaluate.py`, tests in `tests/test_evaluate.py`.
+
+- `make evaluate-dry` runs everything with `val` in place of `test` (code
+  check; thresholds and evaluation on the same pairs, so recall is met
+  exactly). Its outputs are gitignored.
+- `make evaluate` is the one-time run on `test`. It refuses to start with
+  uncommitted changes and writes `reports/02-final-results.md` and
+  `reports/figures/cost-curve-test.png`.
+- Threshold rule: the highest score t such that alarming on all pairs with
+  score >= t finds the target share of positives on val; ties are alarms.
+  Checked against a brute-force search over all distinct scores on val.
+- Dry run on val (LightGBM name + record, 99% recall): 2.98% false alarms;
+  fuzzy-only baseline: 43.0%. Consistent with notebook 07.
+
+## 2026-11-29 — Cost scenario: what a false alarm costs
+
+The model gives a false-alarm rate; the poster and README translate it into
+analyst cost. This is an illustrative scenario, not a measurement: we have no
+cost data of our own.
+
+**Cost of one false alarm = employer cost per hour of a first-line sanctions
+analyst × minutes to clear one alert.**
+
+**Who clears the alerts.** Only postings whose description is reviewing
+sanctions screening alerts (first line) are used; general AML/KYC, due
+diligence and data roles are left out.
+
+| Company, role | Location | Gross salary | Posting |
+| --- | --- | --- | --- |
+| Wise, Sanctions Analyst ("sanctions alert handling for all alert types") | Tallinn, Estonia | €1,875–2,000 / month | https://wise.jobs/job/sanctions-analyst-in-tallinn-jid-134 |
+| Wise, FinCrime Operations Analyst – Sanctions ("assessing whether alerts raised by our sanctions screening systems raise any sanctions concerns") | Tallinn, Estonia | €2,000 / month + RSUs | https://wise.jobs/job/fincrime-operations-analyst-sanctions-minimum-1-weekend-shift-per-week-in-tallinn-jid-2810 |
+| Luminor, Sanctions Screening Specialist ("investigate alerts ... against sanctions, PEP lists") | Vilnius, Lithuania | €2,150–3,230 / month | https://luminorbank.teamtailor.com/jobs/7016651-sanctions-screening-specialist |
+| Western Union, Specialist for Global Sanctions | Vilnius, Lithuania | €1,531–2,041 / month | https://en.cvbankas.lt/specialist-for-global-sanctions-aml-compliance-vilniuje/1-14065610 |
+| Danske Bank, AML Officer in Transaction Sanctions Screening | Lithuania | €1,200–1,800 / month | https://cvonline.lt/en/vacancy/840120/danske-bank-lithuania/aml-officer-in-transaction-sanctions-screening-inquiries |
+| Citi Sanctions Screening Hub, Sanctions Analyst | Warsaw, Poland | PLN 81,660–119,240 / year (≈ €1,600–2,350 / month) | https://jobs.citi.com/job/warsaw/sanctions-analyst/287/103418109536 |
+
+**Hub scenario (Tallinn, Vilnius, Warsaw).** First-line sanctions analysts
+earn about €2,000 gross per month. Employer cost adds the non-wage share:
+5.5% in Lithuania (Eurostat 2025, https://ec.europa.eu/eurostat/product?code=ddn-20260331-2)
+up to the EU average of 24.7% (Eurostat 2024,
+https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20250328-1),
+i.e. € 25,000–32,000 per year, **€15–19 per hour** at 1,700 paid hours
+(our assumption: full time minus leave and holidays).
+
+**Western Europe scenario.** No first-line sanctions posting with a published
+salary was found. Closest available: AML analyst, Germany, median base
+€44,950 per year (Payscale, https://www.payscale.com/research/DE/Job=Anti-Money_Laundering_Analyst/Salary);
+with the EU-average non-wage share ≈ €59,700 per year, **≈ €35 per hour**.
+A broader role than first-line screening, so this is an upper scenario.
+
+**Minutes per alert (industry estimates; no independent measurement found).**
+15–30 minutes for a straightforward name-match review (sanctions.io,
+https://www.sanctions.io/blog/building-the-business-case-for-aml-screening-technology;
+Retail Banker International,
+https://www.retailbankerinternational.com/comment/why-99-percent-sanctions-screening-alerts-false-positives/).
+We use 20 minutes.
+
+**Cost per false alarm, reported as two scenarios:**
+
+| Scenario | Per hour | 20 min (used) | 15–30 min |
+| --- | --- | --- | --- |
+| Hub (Baltics, Poland) | €15–19 | **€6** | €4–10 |
+| Western Europe | ≈ €35 | **€12** | €9–18 |
+
+**Share of false alerts at a bank** (to scale per 10,000 alerts): 85–95% in
+industry estimates (NameScan,
+https://namescan.io/insights/insights-cost-of-false-positives-aml/). We use
+95%: per 10,000 first-stage alerts, 9,500 are non-matches, and our false-alarm
+rate is the share of those that still reach an analyst.
+Cost = 9,500 × false-alarm rate × cost per false alarm.
+
+**What the figure leaves out, so it is a lower bound of the real cost:** team
+leads, quality assurance and second-line review of escalated alerts, office
+and screening-software cost per analyst. Customer-side costs (delayed
+payments) are not counted either.
+
+**Caveats, stated next to every cost figure:** (1) minutes per alert and the
+share of false alerts come from vendors and trade press that sell
+false-positive reduction; (2) our negative pairs already passed the first
+screening stage (decisions 2026-10-28), so a bank's own rate may differ;
+(3) the cost of a missed true match (fines, legal risk) is not modelled: it is
+why recall is fixed at 95–99.5% in the first place.
+
+## 2026-11-29 — Why the operating point is 99% recall, not 100%
+
+Checked after the final run, on test, with the final model (LightGBM, name +
+record; thresholds from val). Post-hoc illustration only: nothing in the model
+or the reported results was changed because of it.
+
+| Target recall | False alarms | True matches missed on test |
+| --- | --- | --- |
+| 99% | 3.1% | 467 |
+| 99.5% | 4.4% | 223 |
+| 99.9% | 15.7% | 58 |
+| 100% | 89.7% | 0 |
+
+The last true matches look like non-matches (other script, conflicting birth
+dates, near-empty records, some likely label errors), so reaching all of them
+means alarming on almost everything. In addition, 100% on val does not
+guarantee 100% on new data, our recall counts only pairs the first screening
+stage proposed, and the labels are analyst decisions with known noise.
+Banks set thresholds to a risk appetite rather than to zero misses, so we
+report the whole curve (95–99.5%) and use 99% as the main operating point.
+
+## 2026-11-29 — Poster figures: `make figures`
+
+`scripts/05_poster_figures.py` draws the three poster figures from
+`final_results_test.csv`. For the cost curve it re-scores test with the frozen
+pipeline (same code and seed) and asserts that the numbers equal the saved
+results, so no choice is made on test. Colours: blues for the older
+approaches, accent `#c2378f` for the final model (validated against the
+nearest blue: CVD ΔE 8.9, normal-vision ΔE 24.4, contrast ≥ 3:1 on white).
+Every bar and marked point carries its value as text, so colour is never the
+only cue. Ratio in the headline: 41.72% / 3.08% = 13.6×.
+Update: figures 4–7 added (all models with intervals, feature groups, types of
+the remaining false alarms, SHAP). Figures 6–7 use val, not test (error
+analysis on val, entry of 2026-11-16): final model trained on train, 99%
+threshold chosen on val; 211 false alarms among 7,086 val negatives (2.98%,
+same as the dry run). "Identical name" (`n_exact_name`) gets SHAP 0: on all
+400,595 pairs it is 1 exactly when `n_sim_sort` = 1, so it adds nothing the
+similarity score does not already carry.
+
+## 2026-11-29 — Notebook 05 follows the address fix
+
+Notebook 05 builds its own "no missing information" variant (section 5). Its
+numeric stand-in (`r_dob_year_gap`, `r_address_sim`) was still the median; it
+is now a real value drawn at random with a fixed seed, the same rule as
+`record_features.apply_missing_policy` (entry of 2026-11-28). Notebook 05 is
+re-run, and its conclusions are rewritten from the new outputs.
+
+## 2026-11-29 — Notebook text, README and licence brought up to the final state
+
+- The conclusions and findings of notebooks 05, 07, 08 and 09 were rewritten
+  from their re-run outputs (cleaned data, address fix); every number in the
+  text was checked against the saved output. Outputs are cleared in git.
+- README rewritten around the final test results, with limitations and the
+  reproduction steps. Notebook 02 (cleaning and split) is a step of the
+  pipeline: it writes `pairs_clean.parquet` and `pairs_split.parquet`.
+- Code licensed MIT; the OpenSanctions data stay under CC BY-NC 4.0 and are
+  not in the repository.

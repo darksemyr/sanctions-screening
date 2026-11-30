@@ -140,25 +140,39 @@ def compute(pairs):
     return out
 
 
-def apply_missing_policy(feats, policy, address_fill=None):
+def apply_missing_policy(feats, policy, address_fill=None, seed=0):
     """What the model sees (config.R_MISSING_POLICY).
 
     "keep"      : unchanged.
     "different" : every "missing" category -> "different" (the category "missing"
-                  is removed), missing r_address_sim -> address_fill (the median of
-                  the training pairs, computed by the caller).
+                  is removed), and every missing r_address_sim gets a value from
+                  address_fill, computed by the caller:
+                  - an array of real address similarities (the train + val pairs):
+                    each missing pair gets one drawn at random (fixed seed), so the
+                    filled values look like real ones and "no address" is hidden;
+                  - a single number: every missing pair gets that value. Kept for
+                    tests only: a tree can isolate the constant, so the model would
+                    still see "no address" (docs/decisions.md, 2026-11-28).
     """
     if policy == "keep":
         return feats
     if policy != "different":
         raise ValueError(f"unknown missing policy: {policy!r}")
-    if address_fill is None or np.isnan(address_fill):
-        raise ValueError("policy 'different' needs an address_fill value")
+    fill = None if address_fill is None else np.asarray(address_fill, dtype=float).ravel()
+    if fill is None or fill.size == 0 or np.isnan(fill).any():
+        raise ValueError("policy 'different' needs address_fill: real values without NaN")
     out = feats.copy()
     for c, cats in C.R_CATEGORIES.items():
         kept = [x for x in cats if x != "missing"]
         out[c] = pd.Categorical(out[c].astype(str).replace("missing", "different"), categories=kept)
-    out["r_address_sim"] = out["r_address_sim"].fillna(address_fill)
+    missing = out["r_address_sim"].isna().to_numpy()
+    if fill.size == 1:
+        values = np.full(missing.sum(), fill[0])
+    else:
+        values = np.random.default_rng(seed).choice(fill, size=missing.sum(), replace=True)
+    sim = out["r_address_sim"].to_numpy(dtype=float, copy=True)
+    sim[missing] = values
+    out["r_address_sim"] = sim
     return out
 
 
