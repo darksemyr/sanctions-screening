@@ -442,3 +442,37 @@ re-run, and its conclusions are rewritten from the new outputs.
   pipeline: it writes `pairs_clean.parquet` and `pairs_split.parquet`.
 - Code licensed MIT; the OpenSanctions data stay under CC BY-NC 4.0 and are
   not in the repository.
+
+## 2026-12-04 — Figures 6–7 on test; two versions of every figure
+
+**Change.** The error types (figure 6) and SHAP (figure 7) are now computed on
+the test pairs, not on validation. The model is the frozen final model
+(trained on train, 99% threshold chosen on val), so nothing is chosen from
+these numbers; they only describe the model we report. The script asserts
+that it finds the same 199 false alarms as `final_results_test.csv`.
+
+**Why.** The rule "error analysis on val" (2026-11-16) was meant for
+development, while the model could still change. Once the model was frozen,
+keeping figures 6–7 on val left one deliverable with numbers from two
+splits: the headline 3.08% from test, the 72% and SHAP from val. Robin
+spotted this in the poster draft. Every number on the poster and in the
+README now comes from the test run.
+
+**Result on test.** 199 false alarms among 6,467 non-matches; identical
+names 143 (71.9%; val gave 72% too). Shares of the total mean absolute SHAP
+value: birth date 40%, name similarity (word order ignored) 16%, share of
+words covered 9%, address similarity 8% (4th of 20, second record field),
+Jaro-Winkler 5%. Figure 7 now shows these shares instead of raw log-odds.
+
+**Two versions.** `make figures` writes the README version to
+`reports/figures/` (white background, title and footnote inside the image)
+and the poster version to `reports/figures/poster/` (transparent background,
+light text for the dark poster layout, cyan accent for the final model, no
+title or footnote: the layout carries them). Price-of-safety figure: 99.5%
+recall now marked, x-axis starts at 93.6% (below that the final model falls
+under the 1% floor of the log axis), y-axis label says "log scale, starts at
+1%"; the baseline's 99.9% point (98.2%) is no longer labelled.
+
+**README.** 93% less analyst time on false alarms (1 − 3.08/41.72) added; the
+LexisNexis compliance-cost figure ($206.1bn, 2023) added with its source [23].
+

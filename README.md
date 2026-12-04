@@ -7,7 +7,9 @@ Volodymyr Semerii and Robin Sandkötter · Introduction to Data Science (LTAT.02
 Banks must check every customer and payment against sanctions lists. The check
 runs on names, names never match exactly, and missing a real match is a legal
 failure, so screening is tuned loosely and most alerts are the wrong person
-(industry estimates put 85–95% of sanctions alerts as false [19]).
+(industry estimates put 85–95% of sanctions alerts as false [19]). Financial
+institutions spend about $206 billion a year on financial-crime compliance
+worldwide [23]; sanctions screening is one part of it.
 We do not ask "can we match names"; that is close to solved. We ask:
 
 > If you must almost never miss a true match, how many false alarms does that
@@ -41,18 +43,21 @@ earlier.
 ![The price of safety](reports/figures/poster-2-price-of-safety.png)
 
 **What remains is mostly "same name, different person".** 72% of the final
-model's false alarms are pairs with an identical name or alias; for most of
-them no birth date or ID number is recorded on both sides, so no model can
-separate them with these data. Birth date is by far the most important
-feature; where both birth dates are known, false alarms fall to 1.4% (4.0%
-where one is missing).
+model's false alarms on the test pairs (143 of 199) have an identical name or
+alias; for most of them no birth date or ID number is recorded on both sides,
+so no model can separate them with these data. Birth date is by far the most
+important feature (40% of the total SHAP value), followed by name similarity;
+address similarity comes fourth of 20 features (8%), the second record field
+after birth date. Where both birth dates are known, false alarms fall to 1.4%
+(4.0% where one is missing).
 
 ![Types of the remaining false alarms](reports/figures/poster-6-error-types.png)
 
 **In money (a rough estimate).** Per 10,000 alerts, of which about 9,500 are
 non-matches [19], analyst time for the false alarms at 99% recall comes to about
 €1.8k–3.5k with the final model against €24k–48k with name similarity alone,
-at €6–12 per reviewed alert:
+at €6–12 per reviewed alert. That is **about 93% less** analyst time on false
+alarms (1 − 3.08 / 41.72), whatever the price per alert:
 
 | Input | Value | Sources |
 | --- | --- | --- |
@@ -162,7 +167,7 @@ make features        # ~13 min: name + record features
 make test            # all tests
 make evaluate-dry    # the final evaluation on validation pairs (code check)
 make evaluate        # the one run on test (refuses with uncommitted changes)
-make figures         # reports/figures/poster-*.png
+make figures         # reports/figures/poster-*.png (README) and reports/figures/poster/ (poster, transparent)
 ```
 
 If you save the entity export under another date, change `TARGETS_SIMPLE` in
@@ -242,3 +247,4 @@ Explanation and context
 20. Lundberg, S. M., & Lee, S.-I. (2017). *A Unified Approach to Interpreting Model Predictions.* NeurIPS 2017. https://arxiv.org/abs/1705.07874
 21. Anthropic (2026). *Claude Opus 5.5* [large language model]. https://www.anthropic.com/claude
 22. Grinsztajn, L., Oyallon, E., & Varoquaux, G. (2022). *Why do tree-based models still outperform deep learning on typical tabular data?* NeurIPS 2022. https://arxiv.org/abs/2207.08815
+23. LexisNexis Risk Solutions (2023). *True Cost of Financial Crime Compliance Study – Global Report 2023* (press release, 26 Sep 2023: total cost US$206.1 billion). https://risk.lexisnexis.com/global/en/about-us/press-room/press-release/20230926-global-financial-crime-compliance-costs
