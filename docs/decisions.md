@@ -473,6 +473,10 @@ recall now marked, x-axis starts at 93.6% (below that the final model falls
 under the 1% floor of the log axis), y-axis label says "log scale, starts at
 1%"; the baseline's 99.9% point (98.2%) is no longer labelled.
 
-**README.** 93% less analyst time on false alarms (1 − 3.08/41.72) added; the
-LexisNexis compliance-cost figure ($206.1bn, 2023) added with its source [23].
+**README.** 93% less analyst time on false alarms (1 − 3.08/41.72) added; a
+world compliance-cost figure added with its source [23]: Napier AI / AML
+Index 2026–2027, $227.95bn for 2025 (global AML compliance, all regulated
+firms; vendor estimate with GlobalData). It replaced the first choice,
+LexisNexis $206.1bn (2023, financial-crime compliance of financial
+institutions), as the more recent number; the two differ in scope.
 

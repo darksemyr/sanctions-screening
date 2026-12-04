@@ -7,9 +7,9 @@ Volodymyr Semerii and Robin Sandkötter · Introduction to Data Science (LTAT.02
 Banks must check every customer and payment against sanctions lists. The check
 runs on names, names never match exactly, and missing a real match is a legal
 failure, so screening is tuned loosely and most alerts are the wrong person
-(industry estimates put 85–95% of sanctions alerts as false [19]). Financial
-institutions spend about $206 billion a year on financial-crime compliance
-worldwide [23]; sanctions screening is one part of it.
+(industry estimates put 85–95% of sanctions alerts as false [19]). Regulated
+firms spend an estimated $228 billion a year on anti-money-laundering
+compliance worldwide (2025 estimate) [23]; sanctions screening is one part of it.
 We do not ask "can we match names"; that is close to solved. We ask:
 
 > If you must almost never miss a true match, how many false alarms does that
@@ -247,4 +247,4 @@ Explanation and context
 20. Lundberg, S. M., & Lee, S.-I. (2017). *A Unified Approach to Interpreting Model Predictions.* NeurIPS 2017. https://arxiv.org/abs/1705.07874
 21. Anthropic (2026). *Claude Opus 5.5* [large language model]. https://www.anthropic.com/claude
 22. Grinsztajn, L., Oyallon, E., & Varoquaux, G. (2022). *Why do tree-based models still outperform deep learning on typical tabular data?* NeurIPS 2022. https://arxiv.org/abs/2207.08815
-23. LexisNexis Risk Solutions (2023). *True Cost of Financial Crime Compliance Study – Global Report 2023* (press release, 26 Sep 2023: total cost US$206.1 billion). https://risk.lexisnexis.com/global/en/about-us/press-room/press-release/20230926-global-financial-crime-compliance-costs
+23. Napier AI & GlobalData (2026). *Napier AI / AML Index 2026–2027.* Global AML compliance cost estimated at US$227.95 billion in 2025 (US$239.74 billion in 2024); vendor estimate, reported by FinTech Global, Nov 2026. https://fintech.global/?p=263075
