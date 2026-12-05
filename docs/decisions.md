@@ -418,7 +418,7 @@ Every bar and marked point carries its value as text, so colour is never the
 only cue. Ratio in the headline: 41.72% / 3.08% = 13.6×.
 Update: figures 4–7 added (all models with intervals, feature groups, types of
 the remaining false alarms, SHAP). Figures 6–7 use val, not test (error
-analysis on val, entry of 2026-11-16): final model trained on train, 99%
+analysis on val, entry of 2026-11-25): final model trained on train, 99%
 threshold chosen on val; 211 false alarms among 7,086 val negatives (2.98%,
 same as the dry run). "Identical name" (`n_exact_name`) gets SHAP 0: on all
 400,595 pairs it is 1 exactly when `n_sim_sort` = 1, so it adds nothing the
@@ -451,7 +451,7 @@ the test pairs, not on validation. The model is the frozen final model
 these numbers; they only describe the model we report. The script asserts
 that it finds the same 199 false alarms as `final_results_test.csv`.
 
-**Why.** The rule "error analysis on val" (2026-11-16) was meant for
+**Why.** The rule "error analysis on val" (2026-11-25) was meant for
 development, while the model could still change. Once the model was frozen,
 keeping figures 6–7 on val left one deliverable with numbers from two
 splits: the headline 3.08% from test, the 72% and SHAP from val. Robin
@@ -479,4 +479,32 @@ Index 2026–2027, $227.95bn for 2025 (global AML compliance, all regulated
 firms; vendor estimate with GlobalData). It replaced the first choice,
 LexisNexis $206.1bn (2023, financial-crime compliance of financial
 institutions), as the more recent number; the two differ in scope.
+
+## 2026-12-05 — Review fixes: birth-date numbers traceable, notebooks with outputs
+
+Robin's review of the final PR (all five points accepted):
+
+- **Birth-date numbers.** "False alarms 1.4% where both birth dates are known,
+  4.0% where one is missing" were computed on test with the frozen model, but
+  in an ad-hoc check whose code was not in the repo. `scripts/05_poster_figures.py`
+  now writes them to `reports/03-final-model-details.md` (2,204 non-matches with
+  both dates: 30 false alarms, 1.36%; 4,263 with one missing: 169, 3.96%),
+  together with the numbers behind figures 6–7. Same values as before;
+  independent check: counting pairs with a birth date on both sides directly
+  from the raw columns gives the same 2,204 / 4,263.
+- **Date reference.** The rule "error analysis on val" is in the entry of
+  2026-11-25, not 2026-11-16; corrected in the entries of 2026-11-29 and 2026-12-04.
+- **README, Reproduce.** Real clone URL; plain Python commands for every
+  `make` target (Windows has no `make`).
+- **Notebooks with outputs.** Until now outputs were stripped (rule from
+  development: local paths, entity names). For grading, the notebooks are
+  committed with outputs: GitHub renders them, so readers see tables and plots
+  without 870 MB of data and 13 minutes of features. Checked: no local paths in
+  any output; the only record names shown are 9 contradicting pairs in
+  notebook 08 (public sanctions-list entries, OpenSanctions data, cited).
+  Outputs of 05–09 are taken from the executed copies of the final run
+  (2026-11-28/29), whose code cells are identical to the committed ones and
+  whose numbers match the conclusions text; 03 was re-run on 2026-12-05.
+  03, 04 and 06 keep their banner: the text refers to the data of 2026-11-11,
+  the outputs to the current export.
 

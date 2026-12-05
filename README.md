@@ -49,7 +49,7 @@ so no model can separate them with these data. Birth date is by far the most
 important feature (40% of the total SHAP value), followed by name similarity;
 address similarity comes fourth of 20 features (8%), the second record field
 after birth date. Where both birth dates are known, false alarms fall to 1.4%
-(4.0% where one is missing).
+(4.0% where one is missing; [`reports/03-final-model-details.md`](reports/03-final-model-details.md)).
 
 ![Types of the remaining false alarms](reports/figures/poster-6-error-types.png)
 
@@ -150,7 +150,7 @@ Every decision, with its evidence and date, is logged in
 Tested with Python 3.13–3.14.
 
 ```bash
-git clone <this repo> && cd sanctions-screening
+git clone https://github.com/darksemyr/sanctions-screening.git && cd sanctions-screening
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
@@ -168,6 +168,21 @@ make test            # all tests
 make evaluate-dry    # the final evaluation on validation pairs (code check)
 make evaluate        # the one run on test (refuses with uncommitted changes)
 make figures         # reports/figures/poster-*.png (README) and reports/figures/poster/ (poster, transparent)
+```
+
+**Without `make` (Windows).** Each target is one Python command; in
+PowerShell, use `curl.exe` instead of `curl` for the downloads above.
+
+```powershell
+python scripts/01_parse.py               # make data
+python scripts/02_profile.py             # make profile
+# run notebooks/02-eda-cleaning-split.ipynb
+python scripts/03a_name_features.py      # make features (1/2)
+python scripts/03b_record_features.py    # make features (2/2)
+python -m pytest -q                      # make test
+python scripts/04_evaluate.py --dry-run  # make evaluate-dry
+python scripts/04_evaluate.py            # make evaluate
+python scripts/05_poster_figures.py      # make figures
 ```
 
 If you save the entity export under another date, change `TARGETS_SIMPLE` in
@@ -196,7 +211,8 @@ Notebooks explore, scripts produce: a number in this README comes from
 `scripts/04_evaluate.py` or `scripts/05_poster_figures.py`, not from a
 notebook. Notebooks 03, 04 and 06 document how the features were chosen and
 keep their results on the data of 2026-11-11; notebooks 05, 07, 08 and 09
-hold the development results on the cleaned data.
+hold the development results on the cleaned data. All notebooks are committed with
+their outputs, so tables and plots can be read on GitHub without the data.
 
 ## Data and licence
 

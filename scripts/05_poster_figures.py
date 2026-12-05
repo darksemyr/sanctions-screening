@@ -7,7 +7,8 @@ Reads  data/processed/final_results_test.csv (written by scripts/04_evaluate.py)
        script checks that its numbers equal the saved results, so nothing new
        is chosen on test).
 
-Writes two versions of every figure:
+Writes reports/03-final-model-details.md (the numbers behind figures 6-7 and the
+false-alarm rate by birth-date availability) and two versions of every figure:
   reports/figures/poster-N-*.png         README version: white background,
                                          title, subtitle and footnote inside the image
   reports/figures/poster/poster-N-*.png  poster version: transparent background,
@@ -332,29 +333,64 @@ def _fa_type(d):
 
 def final_model_errors(res):
     """The frozen final model on test: trained on train, threshold for 99% recall chosen on val.
-    Returns its false alarms on test with a type each, the number of test non-matches and SHAP on test.
-    Descriptive only: nothing is chosen from these numbers."""
+    Returns its false alarms on test with a type each, the test non-matches with a false-alarm flag
+    and the record-field status, and SHAP on test. Descriptive only: nothing is chosen from these numbers."""
     df, _ = ev.load_pairs()
     train, val, test = df[df["split"] == "train"], df[df["split"] == "val"], df[df["split"] == "test"].copy()
     cols = ev.feature_columns(df)["lgbm_full"]
     model = ev.make_model("lgbm_full", train[cols]).fit(train[cols], train["y"])
     t = ev.threshold_for_recall(val["y"], model.predict_proba(val[cols])[:, 1], TARGET)
     test["score"] = model.predict_proba(test[cols])[:, 1]
-    fa = test[(test["score"] >= t) & (test["y"] == 0)].copy()
+    neg = test[test["y"] == 0].copy()
+    neg["false_alarm"] = neg["score"] >= t
     # must be the same false alarms as in the saved final results
     saved = res[(res["model"] == "lgbm_full") & np.isclose(res["target_recall"], TARGET)]["false_alarms"].iloc[0]
-    assert len(fa) == saved, f"{len(fa)} false alarms != saved {saved}"
+    assert neg["false_alarm"].sum() == saved, f"{neg['false_alarm'].sum()} false alarms != saved {saved}"
     raw = pd.read_parquet(C.PAIRS_SPLIT, columns=["pair_id"] + [f"{s}_{p}" for s in ("left", "right")
                           for p in ("birthDate", "country", "nationality", "idNumber")])
-    raw = raw[raw["pair_id"].isin(fa["pair_id"])].set_index("pair_id")
+    raw = raw[raw["pair_id"].isin(neg["pair_id"])].set_index("pair_id")
     st = pd.DataFrame({"dob": [_status(r, ["birthDate"], "dob") for r in raw.itertuples(index=False)],
                        "country": [_status(r, ["country", "nationality"]) for r in raw.itertuples(index=False)],
                        "idnum": [_status(r, ["idNumber"], "id") for r in raw.itertuples(index=False)]}, index=raw.index)
-    fa = fa.join(st, on="pair_id")
+    neg = neg.join(st, on="pair_id")
+    fa = neg[neg["false_alarm"]].copy()
     fa["type"] = _fa_type(fa)
     contrib = model.booster_.predict(test[cols], pred_contrib=True)[:, :-1]
     shap = pd.Series(np.abs(contrib).mean(axis=0), index=cols).sort_values(ascending=False)
-    return fa, int((test["y"] == 0).sum()), shap
+    return fa, neg, shap
+
+
+def write_numbers(fa, neg, shap):
+    """reports/03-final-model-details.md: every number of figures 6-7 and the birth-date split, so the
+    README and the poster can cite a file for each of them."""
+    both = neg["dob"] != "missing"
+    by_dob = pd.DataFrame({
+        "group": ["Both birth dates known", "At least one birth date missing", "All non-matching test pairs"],
+        "non_matches": [int(both.sum()), int((~both).sum()), len(neg)],
+        "false_alarms": [int(neg.loc[both, "false_alarm"].sum()), int(neg.loc[~both, "false_alarm"].sum()),
+                         int(neg["false_alarm"].sum())]})
+    by_dob["fa_rate"] = by_dob["false_alarms"] / by_dob["non_matches"]
+    types = fa["type"].value_counts()
+    ident = types[types.index.str.startswith("Identical name")].sum()
+    share = shap / shap.sum()
+    lines = ["# Final model on the test pairs: error types, SHAP, birth dates", "",
+             "Written by `scripts/05_poster_figures.py`. Frozen final model (LightGBM, names + record),",
+             "trained on train, threshold for 99% recall chosen on validation, applied once to the test pairs.",
+             "Descriptive only: nothing is chosen from these numbers (docs/decisions.md, 2026-12-04).", "",
+             "## False alarms by birth-date availability", "",
+             "| Group | Non-matching pairs | False alarms | False-alarm rate |", "| --- | ---: | ---: | ---: |"]
+    lines += [f"| {r.group} | {r.non_matches:,} | {r.false_alarms:,} | {r.fa_rate:.2%} |" for r in by_dob.itertuples()]
+    lines += ["", "\"Known\" = at least one birth date recorded on each side (raw values, as in notebook 09).", "",
+              "## Types of the false alarms (figure 6)", "",
+              f"{len(fa)} false alarms; identical name or alias: {ident} ({ident / len(fa):.1%}).", "",
+              "| Type | False alarms | Share |", "| --- | ---: | ---: |"]
+    lines += [f"| {k} | {n} | {n / len(fa):.1%} |" for k, n in types.items()]
+    lines += ["", "## What drives the model (figure 7)", "",
+              "| Rank | Feature | Mean absolute SHAP (log-odds) | Share |", "| ---: | --- | ---: | ---: |"]
+    lines += [f"| {i} | {FEATURE_NAME.get(k, k)} (`{k}`) | {shap[k]:.3f} | {share[k]:.1%} |"
+              for i, k in enumerate(shap.index, 1)]
+    (ROOT / "reports" / "03-final-model-details.md").write_text("\n".join(lines) + "\n")
+    return by_dob
 
 
 def fig_error_types(fa, n_neg):
@@ -430,7 +466,8 @@ def main() -> int:
         return 1
     res = pd.read_csv(path)
     pts = curve_points(res)
-    fa, n_neg, shap = final_model_errors(res)
+    fa, neg, shap = final_model_errors(res)
+    n_neg = len(neg)
     for theme in ("repo", "poster"):
         use_theme(theme)
         fig_false_alarms(res)
@@ -440,6 +477,7 @@ def main() -> int:
         fig_features(res)
         fig_error_types(fa, n_neg)
         fig_shap(shap)
+    print(write_numbers(fa, neg, shap).to_string())
     print(fa["type"].value_counts().to_string())
     print((100 * shap / shap.sum()).round(1).to_string())
     print(shap.round(3).to_string())
