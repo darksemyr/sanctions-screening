@@ -101,7 +101,7 @@ def use_theme(name):
     global T
     T = THEMES[name]
     plt.rcdefaults()
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": fs(13), "svg.fonttype": "path", "axes.edgecolor": T["grid"],
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": fs(13), "svg.fonttype": "path", "svg.hashsalt": "sanctions-screening", "axes.edgecolor": T["grid"],
                          "axes.labelcolor": T["ink_2"], "xtick.color": T["ink_2"], "ytick.color": T["ink"],
                          "text.color": T["ink"], "savefig.transparent": T["transparent"],
                          "savefig.facecolor": "none" if T["transparent"] else "white",
@@ -283,7 +283,8 @@ def _ci(g, m):
 
 def fig_all_models(res):
     """Small multiples: one panel per recall target, false alarms with 95% bootstrap interval."""
-    fig, axes = plt.subplots(1, 4, figsize=(15, 5 if T["headings"] else 4.4), sharey=True)
+    # poster version: wider and taller for the 1.54x fonts (not on the poster, kept for completeness)
+    fig, axes = plt.subplots(1, 4, figsize=(15, 5) if T["headings"] else (23, 6.5), sharey=True)
     y = np.arange(len(MODELS_ALL))[::-1]
     for ax, r in zip(axes, RECALL_ORDER):
         g = res[np.isclose(res["target_recall"], r)].set_index("model")
