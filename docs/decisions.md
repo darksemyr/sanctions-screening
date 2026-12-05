@@ -504,7 +504,11 @@ Robin's review of the final PR (all five points accepted):
   notebook 08 (public sanctions-list entries, OpenSanctions data, cited).
   Outputs of 05–09 are taken from the executed copies of the final run
   (2026-11-28/29), whose code cells are identical to the committed ones and
-  whose numbers match the conclusions text; 03 was re-run on 2026-12-05.
+  whose numbers match the conclusions text; 02, 03 and 04 were re-run on
+  2026-12-05. Re-running 02 rewrote `pairs_clean` and `pairs_split`: compared
+  column by column with a backup taken before, the content is identical
+  (only parquet metadata bytes differ), so the test results still stand.
+  Absolute local paths in the outputs of 02 and 04 replaced by relative ones.
   03, 04 and 06 keep their banner: the text refers to the data of 2026-11-11,
   the outputs to the current export.
 
