@@ -129,7 +129,7 @@ def finish(fig, name, title=None, subtitle=None, footnote=None, top=0.84, bottom
         fig.tight_layout(rect=(0, bottom, 1, top))
     else:
         fig.tight_layout()
-    fig.savefig(T["out"] / (Path(name).stem + T["ext"]))
+    fig.savefig(T["out"] / (Path(name).stem + T["ext"]), metadata={"Date": None} if T["ext"] == ".svg" else None)
     plt.close(fig)
 
 
@@ -143,9 +143,11 @@ def fig_false_alarms(res):
     for yi, v, m in zip(y, vals, order):
         ax.text(100 * v + 1.2, yi, f"{100 * v:.1f}%" if v < 1 else "100%", va="center",
                 fontsize=fs(16) if m == "lgbm_full" else fs(13), fontweight="bold" if m == "lgbm_full" else "normal",
-                color=T["ink"])
+                color=T["colour"]["lgbm_full"] if (T["short"] and m == "lgbm_full") else T["ink"])
     ax.set_yticks(y, [lab(m) for m in order])
     ax.get_yticklabels()[-1].set_fontweight("bold")
+    if T["short"]:   # poster: the final model's label in its accent colour
+        ax.get_yticklabels()[-1].set_color(T["colour"]["lgbm_full"])
     ax.set_xlim(0, 112)
     ax.set_xticks([])
     style(ax)
@@ -188,24 +190,42 @@ LABEL_OFFSET = {("baseline", 0.95): (0, 16, "center"), ("baseline", 0.99): (-12,
                 ("lgbm_full", 0.995): (10, -14, "left"), ("lgbm_full", 0.999): (-12, 0, "right")}
 
 
+# Poster: only the marked targets, joined by straight segments (as in the poster mock-up);
+# baseline labels in text colour, final model labels in its accent colour.
+MARKED_POSTER = (0.95, 0.98, 0.99, 0.995, 0.999)
+POSTER_OFFSET = {("baseline", 0.95): (0, 16, "center"), ("baseline", 0.98): (-6, 16, "right"),
+                 ("baseline", 0.99): (-12, 4, "right"), ("baseline", 0.995): (0, 16, "center"),
+                 ("lgbm_full", 0.95): (0, 16, "center"), ("lgbm_full", 0.98): (0, 16, "center"),
+                 ("lgbm_full", 0.99): (-8, 14, "right"), ("lgbm_full", 0.995): (12, -16, "left"),
+                 ("lgbm_full", 0.999): (-12, 4, "right")}
+
+
 def fig_price_of_safety(pts):
     fig, ax = plt.subplots(figsize=(10, 5.2 if T["headings"] else 4.6))
+    marked, offsets = (MARKED_POSTER, POSTER_OFFSET) if T["short"] else (MARKED, LABEL_OFFSET)
     for m in ("baseline", "lgbm_full"):
         g = pts[pts["model"] == m].sort_values("target_recall")
+        if T["short"]:
+            g = g[np.isclose(g["target_recall"].to_numpy()[:, None], marked).any(axis=1)]
         g = g[100 * g["recall_reached"] >= T["price_x"][0]]
-        ax.plot(100 * g["recall_reached"], 100 * g["fa_rate"], color=T["colour"][m], lw=fs(2.5), label=lab(m))
-        for r in MARKED:
-            if (m, r) not in LABEL_OFFSET:
-                continue
+        name = "LightGBM (final)" if (T["short"] and m == "lgbm_full") else lab(m)
+        ax.plot(100 * g["recall_reached"], 100 * g["fa_rate"], color=T["colour"][m], lw=fs(2.5), label=name)
+        for r in marked:
             p = g[np.isclose(g["target_recall"], r)].iloc[0]
-            ax.plot(100 * p["recall_reached"], 100 * p["fa_rate"], "o", ms=fs(9), color=T["colour"][m],
-                    mec=T["edge"], mew=2, zorder=3)
-            dx, dy, ha = LABEL_OFFSET[(m, r)]
-            if T["short"] and (m, r) == ("lgbm_full", 0.95):   # poster: above, clear of the 95% tick
-                dy = 16
+            if T["short"]:   # every marked target gets a point; labels only where an offset is set
+                ax.plot(100 * p["recall_reached"], 100 * p["fa_rate"], "o", ms=fs(8), color=T["colour"][m],
+                        mec=T["edge"], mew=2, zorder=3)
+            if (m, r) not in offsets:
+                continue
+            if not T["short"]:
+                ax.plot(100 * p["recall_reached"], 100 * p["fa_rate"], "o", ms=fs(9), color=T["colour"][m],
+                        mec=T["edge"], mew=2, zorder=3)
+            dx, dy, ha = offsets[(m, r)]
+            accent = T["short"] and m == "lgbm_full"
             ax.annotate(f"{100 * p['fa_rate']:.1f}%", (100 * p["recall_reached"], 100 * p["fa_rate"]),
                         textcoords="offset points", xytext=(fs(dx), fs(dy)), ha=ha, va="center", fontsize=fs(12),
-                        color=T["ink"], fontweight="bold" if m == "lgbm_full" else "normal")
+                        color=T["colour"][m] if accent else T["ink"],
+                        fontweight="bold" if m == "lgbm_full" else "normal")
     ax.set_yscale("log")
     ticks = [1, 2, 5, 10, 20, 50, 100]
     ax.set_yticks(ticks, [f"{t}%" for t in ticks])
@@ -238,9 +258,11 @@ def fig_cost(res):
         ax.barh(yi, (west[m] - hub[m]) / 1000, left=hub[m] / 1000, height=0.55, color=T["colour"][m], alpha=0.4)
         ax.text(west[m] / 1000 + 1.5, yi, f"€{hub[m] / 1000:,.1f}k – €{west[m] / 1000:,.1f}k", va="center",
                 fontsize=fs(15) if m == "lgbm_full" else fs(13), fontweight="bold" if m == "lgbm_full" else "normal",
-                color=T["ink"])
+                color=T["colour"]["lgbm_full"] if (T["short"] and m == "lgbm_full") else T["ink"])
     ax.set_yticks(y, [lab(m) for m in order])
     ax.get_yticklabels()[-1].set_fontweight("bold")
+    if T["short"]:   # poster: the final model's label in its accent colour
+        ax.get_yticklabels()[-1].set_color(T["colour"]["lgbm_full"])
     ax.set_xlim(0, max(west.values()) / 1000 * T["cost_room"])
     ax.set_xticks([])
     style(ax)
@@ -434,14 +456,16 @@ def fig_error_types(fa, n_neg):
     y = np.arange(len(order))[::-1]
     ax.barh(y, 100 * share.values, height=0.6, color=[T["ident"] if g else T["other"] for g in in_group])
     for yi, (k, n) in zip(y, order.items()):
-        ax.text(100 * share[k] + 0.8, yi, f"{100 * share[k]:.0f}%  ({n})", va="center", fontsize=fs(12), color=T["ink"])
+        ax.text(100 * share[k] + 0.8, yi, (f"{100 * share[k]:.0f}% ({n})" if T["short"] else f"{100 * share[k]:.0f}%  ({n})"), va="center", fontsize=fs(12), color=T["ink"])
     # bracket that adds up the identical-name group, so the headline number is visible on the chart
     top, bottom = y[0], y[n_ident - 1]
     xb = 100 * share.max() * (1.52 if T["short"] else 1.36)   # poster: right of the larger value labels
     ax.plot([xb - 1, xb, xb, xb - 1], [top + 0.3, top + 0.3, bottom - 0.3, bottom - 0.3], color=T["ink"], lw=1.2)
     total = f"{share[in_group].sum():.0%} together\n({order[in_group].sum()} of {order.sum()})"
     if T["short"]:   # poster: under the bracket, in the empty area right of the short bars
-        ax.text(xb, bottom - 0.85, total, ha="right", va="top", fontsize=fs(12), fontweight="bold", color=T["ident"])
+        mid = (top + bottom) / 2
+        ax.plot([xb, xb - 14], [mid, bottom - 1.0], color=T["ink"], lw=1.2)   # leader from the bracket to the total
+        ax.text(xb - 14, bottom - 1.1, total, ha="center", va="top", fontsize=fs(12), fontweight="bold", color=T["ident"])
     else:
         ax.text(xb + 1, (top + bottom) / 2, total, va="center", fontsize=fs(12), fontweight="bold", color=T["ident"])
     ax.set_yticks(y, [TYPE_SHORT.get(k, k) for k in order.index] if T["short"] else order.index)
@@ -478,7 +502,8 @@ def fig_shap(shap):
     ax.barh(y, s.values, height=0.6, color=cols)
     for yi, v in zip(y, s.values):
         ax.text(v + s.max() * 0.01, yi, f"{v:.0f}%", va="center", fontsize=fs(11), color=T["ink"])
-    ax.set_yticks(y, [FEATURE_NAME.get(k, k) for k in s.index])
+    names = {**FEATURE_NAME, "n_freq_word_band": "How common the rarest word is"} if T["short"] else FEATURE_NAME
+    ax.set_yticks(y, [names.get(k, k) for k in s.index])
     ax.set_xticks([])
     ax.set_xlim(0, s.max() * 1.12)
     style(ax)

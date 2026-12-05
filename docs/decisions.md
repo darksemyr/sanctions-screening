@@ -526,4 +526,11 @@ from 95% recall, y-axis "False alarms (log scale)"; wider cost axis so no
 label is cut. The README version is unchanged (12 SHAP features, long labels,
 titles inside): on screen the longer labels are more informative. No numbers
 changed.
+Update (same day): the poster figures now follow Robin's mock-up exactly.
+Price of safety: only the marked targets (95, 98, 99, 99.5, 99.9% recall),
+joined by straight segments; the README keeps the full curve, which shows the
+real shape between the targets. Final model's label and values in its accent
+colour (cyan) in figures 1–3; leader line from the bracket to "72% together";
+"How common the rarest word is". SVGs carry no creation date, so re-running
+`make figures` changes no file unless a figure changes.
 
