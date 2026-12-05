@@ -512,3 +512,18 @@ Robin's review of the final PR (all five points accepted):
   03, 04 and 06 keep their banner: the text refers to the data of 2026-11-11,
   the outputs to the current export.
 
+## 2026-12-05 — Poster figures for A0: vector, large fonts, short labels
+
+Robin's second poster review (format A0 portrait; figures readable from 2 m).
+The poster version of every figure (`reports/figures/poster/`) is now:
+SVG with text as paths (same look everywhere) instead of PNG; fonts 1.54×
+larger (base 20 pt instead of 13; value labels 20–24 pt); short one-line labels
+("Name similarity (no ML)", "LightGBM, names only", "LightGBM, final"; error
+types "Same name, nothing to compare" etc.); SHAP top 8 of 20 (the rest add 3%
+or less each) without the legend, which covered bars (the colour key is a note
+in the layout); the "72% together" label under the bracket; price of safety
+from 95% recall, y-axis "False alarms (log scale)"; wider cost axis so no
+label is cut. The README version is unchanged (12 SHAP features, long labels,
+titles inside): on screen the longer labels are more informative. No numbers
+changed.
+

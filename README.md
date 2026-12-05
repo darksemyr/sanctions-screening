@@ -167,7 +167,7 @@ make features        # ~13 min: name + record features
 make test            # all tests
 make evaluate-dry    # the final evaluation on validation pairs (code check)
 make evaluate        # the one run on test (refuses with uncommitted changes)
-make figures         # reports/figures/poster-*.png (README) and reports/figures/poster/ (poster, transparent)
+make figures         # reports/figures/poster-*.png (README) and reports/figures/poster/*.svg (poster: vector, A0)
 ```
 
 **Without `make` (Windows).** Each target is one Python command; in

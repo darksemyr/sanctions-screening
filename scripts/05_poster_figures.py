@@ -11,9 +11,10 @@ Writes reports/03-final-model-details.md (the numbers behind figures 6-7 and the
 false-alarm rate by birth-date availability) and two versions of every figure:
   reports/figures/poster-N-*.png         README version: white background,
                                          title, subtitle and footnote inside the image
-  reports/figures/poster/poster-N-*.png  poster version: transparent background,
-                                         light text for the dark poster layout, no
-                                         title or footnote (they live in the layout)
+  reports/figures/poster/poster-N-*.svg  poster version (A0): vector, transparent
+                                         background, light text for the dark layout,
+                                         large fonts, short one-line labels, no title
+                                         or footnote (they live in the layout)
 
   1 false-alarms     final model vs baselines at 99% recall
   2 price-of-safety  false alarms along the recall axis, baseline vs final
@@ -56,14 +57,18 @@ COST = {"hub": 6, "west": 12}             # € per false alarm
 # Two themes. Older approaches in blues (light = simpler), the final model as the accent.
 THEMES = {
     "repo": {
-        "out": FIG_DIR, "transparent": False, "headings": True,
+        "out": FIG_DIR, "transparent": False, "headings": True, "ext": ".png", "scale": 1.0,
+        "short": False, "shap_top": 12, "price_x": (93.6, 100.2, [94, 95, 96, 97, 98, 99, 100]),
+        "cost_room": 1.32,
         "ink": "#191919", "ink_2": "#666666", "grid": "#e3e3e3", "edge": "white",
         "colour": {"review_all": "#b8c4d2", "baseline": "#7fa9de", "logreg": "#4f8ad3",
                    "lgbm_name": "#2f6fc0", "lgbm_no_freq": "#8fa7c4", "lgbm_full": "#c2378f"},
         "ident": "#1f4e8c", "other": "#8fb5e6", "name_feat": "#2f6fc0", "record_feat": "#00977a",
     },
     "poster": {   # for the dark navy poster layout; cyan accent as in the layout
-        "out": FIG_DIR / "poster", "transparent": True, "headings": False,
+        "out": FIG_DIR / "poster", "transparent": True, "headings": False, "ext": ".svg", "scale": 1.54,
+        "short": True, "shap_top": 8, "price_x": (94.7, 100.25, [95, 96, 97, 98, 99, 100]),
+        "cost_room": 1.6,
         "ink": "#eef3fa", "ink_2": "#aebdd3", "grid": "#34466a", "edge": "#16223d",
         "colour": {"review_all": "#5d6f8c", "baseline": "#6f9fe0", "logreg": "#4f8ad3",
                    "lgbm_name": "#3a74c9", "lgbm_no_freq": "#7f95b5", "lgbm_full": "#4fd6e3"},
@@ -76,13 +81,27 @@ LABEL = {"review_all": "Review every alert", "baseline": "Name similarity only (
          "logreg": "Logistic regression", "lgbm_name": "LightGBM, names only",
          "lgbm_no_freq": "LightGBM, names + record,\nno name-frequency features",
          "lgbm_full": "LightGBM, names + record (final)"}
+# poster: one line each, so the bars get the space (A0, read from 2 m)
+LABEL_SHORT = {"review_all": "Review every alert", "baseline": "Name similarity (no ML)",
+               "logreg": "Logistic regression", "lgbm_name": "LightGBM, names only",
+               "lgbm_no_freq": "LightGBM, no name frequency", "lgbm_full": "LightGBM, final"}
+
+
+def lab(m):
+    return LABEL_SHORT[m] if T["short"] else LABEL[m]
+
+
+def fs(x):
+    """Font size (and marker size, label offset) in the active theme: the poster is 1.54x larger
+    (base 20 pt instead of 13)."""
+    return x * T["scale"]
 
 
 def use_theme(name):
     global T
     T = THEMES[name]
     plt.rcdefaults()
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 13, "axes.edgecolor": T["grid"],
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": fs(13), "svg.fonttype": "path", "axes.edgecolor": T["grid"],
                          "axes.labelcolor": T["ink_2"], "xtick.color": T["ink_2"], "ytick.color": T["ink"],
                          "text.color": T["ink"], "savefig.transparent": T["transparent"],
                          "savefig.facecolor": "none" if T["transparent"] else "white",
@@ -110,7 +129,7 @@ def finish(fig, name, title=None, subtitle=None, footnote=None, top=0.84, bottom
         fig.tight_layout(rect=(0, bottom, 1, top))
     else:
         fig.tight_layout()
-    fig.savefig(T["out"] / name)
+    fig.savefig(T["out"] / (Path(name).stem + T["ext"]))
     plt.close(fig)
 
 
@@ -123,9 +142,9 @@ def fig_false_alarms(res):
     ax.barh(y, [100 * v for v in vals], height=0.6, color=[T["colour"][m] for m in order])
     for yi, v, m in zip(y, vals, order):
         ax.text(100 * v + 1.2, yi, f"{100 * v:.1f}%" if v < 1 else "100%", va="center",
-                fontsize=16 if m == "lgbm_full" else 13, fontweight="bold" if m == "lgbm_full" else "normal",
+                fontsize=fs(16) if m == "lgbm_full" else fs(13), fontweight="bold" if m == "lgbm_full" else "normal",
                 color=T["ink"])
-    ax.set_yticks(y, [LABEL[m] for m in order])
+    ax.set_yticks(y, [lab(m) for m in order])
     ax.get_yticklabels()[-1].set_fontweight("bold")
     ax.set_xlim(0, 112)
     ax.set_xticks([])
@@ -173,29 +192,33 @@ def fig_price_of_safety(pts):
     fig, ax = plt.subplots(figsize=(10, 5.2 if T["headings"] else 4.6))
     for m in ("baseline", "lgbm_full"):
         g = pts[pts["model"] == m].sort_values("target_recall")
-        ax.plot(100 * g["recall_reached"], 100 * g["fa_rate"], color=T["colour"][m], lw=2.5, label=LABEL[m])
+        g = g[100 * g["recall_reached"] >= T["price_x"][0]]
+        ax.plot(100 * g["recall_reached"], 100 * g["fa_rate"], color=T["colour"][m], lw=fs(2.5), label=lab(m))
         for r in MARKED:
             if (m, r) not in LABEL_OFFSET:
                 continue
             p = g[np.isclose(g["target_recall"], r)].iloc[0]
-            ax.plot(100 * p["recall_reached"], 100 * p["fa_rate"], "o", ms=9, color=T["colour"][m],
+            ax.plot(100 * p["recall_reached"], 100 * p["fa_rate"], "o", ms=fs(9), color=T["colour"][m],
                     mec=T["edge"], mew=2, zorder=3)
             dx, dy, ha = LABEL_OFFSET[(m, r)]
+            if T["short"] and (m, r) == ("lgbm_full", 0.95):   # poster: above, clear of the 95% tick
+                dy = 16
             ax.annotate(f"{100 * p['fa_rate']:.1f}%", (100 * p["recall_reached"], 100 * p["fa_rate"]),
-                        textcoords="offset points", xytext=(dx, dy), ha=ha, va="center", fontsize=12,
+                        textcoords="offset points", xytext=(fs(dx), fs(dy)), ha=ha, va="center", fontsize=fs(12),
                         color=T["ink"], fontweight="bold" if m == "lgbm_full" else "normal")
     ax.set_yscale("log")
     ticks = [1, 2, 5, 10, 20, 50, 100]
     ax.set_yticks(ticks, [f"{t}%" for t in ticks])
     ax.set_ylim(1, 100)
     ax.minorticks_off()
-    ax.set_xlim(93.6, 100.2)   # below ~93.5% recall the final model drops under the 1% floor of the axis
-    ax.set_xticks([94, 95, 96, 97, 98, 99, 100], ["94%", "95%", "96%", "97%", "98%", "99%", "100%"])
+    lo, hi, xt = T["price_x"]   # README from 93.6% (below that the final model drops under 1%); poster from 95%
+    ax.set_xlim(lo, hi)
+    ax.set_xticks(xt, [f"{x}%" for x in xt])
     ax.grid(axis="y", color=T["grid"], lw=1)
     ax.set_xlabel("Recall: share of true matches found")
-    ax.set_ylabel("False alarms, % of non-matches\n(log scale, starts at 1%)")
+    ax.set_ylabel("False alarms (log scale)" if T["short"] else "False alarms, % of non-matches\n(log scale, starts at 1%)")
     style(ax)
-    ax.legend(frameon=False, loc="upper left", fontsize=12, labelcolor=T["ink"])
+    ax.legend(frameon=False, loc="upper left", fontsize=fs(12), labelcolor=T["ink"])
     finish(fig, "poster-2-price-of-safety.png", "The price of safety",
            "Every extra point of recall costs more false alarms; without ML the cost explodes",
            "Test set. Marked: 95%, 99%, 99.5% (and 99.9% for the final model) recall targets (thresholds from validation pairs). "
@@ -214,11 +237,11 @@ def fig_cost(res):
         ax.barh(yi, hub[m] / 1000, height=0.55, color=T["colour"][m])
         ax.barh(yi, (west[m] - hub[m]) / 1000, left=hub[m] / 1000, height=0.55, color=T["colour"][m], alpha=0.4)
         ax.text(west[m] / 1000 + 1.5, yi, f"€{hub[m] / 1000:,.1f}k – €{west[m] / 1000:,.1f}k", va="center",
-                fontsize=15 if m == "lgbm_full" else 13, fontweight="bold" if m == "lgbm_full" else "normal",
+                fontsize=fs(15) if m == "lgbm_full" else fs(13), fontweight="bold" if m == "lgbm_full" else "normal",
                 color=T["ink"])
-    ax.set_yticks(y, [LABEL[m] for m in order])
+    ax.set_yticks(y, [lab(m) for m in order])
     ax.get_yticklabels()[-1].set_fontweight("bold")
-    ax.set_xlim(0, max(west.values()) / 1000 * 1.32)
+    ax.set_xlim(0, max(west.values()) / 1000 * T["cost_room"])
     ax.set_xticks([])
     style(ax)
     ax.spines["bottom"].set_visible(False)
@@ -246,8 +269,8 @@ def fig_all_models(res):
             v = 100 * g.loc[m, "fa_rate"]
             lo, hi = _ci(g, m)
             ax.plot([lo, hi], [yi, yi], color=T["colour"][m], lw=2.5, solid_capstyle="round")
-            ax.plot(v, yi, "o", ms=10, color=T["colour"][m], mec=T["edge"], mew=1.5, zorder=3)
-            ax.text(hi * 1.15, yi, f"{v:.1f}%", va="center", fontsize=11, color=T["ink"],
+            ax.plot(v, yi, "o", ms=fs(10), color=T["colour"][m], mec=T["edge"], mew=1.5, zorder=3)
+            ax.text(hi * 1.15, yi, f"{v:.1f}%", va="center", fontsize=fs(11), color=T["ink"],
                     fontweight="bold" if m == "lgbm_full" else "normal")
         ax.set_xscale("log")
         ticks = [1, 3, 10, 30, 100]
@@ -255,9 +278,9 @@ def fig_all_models(res):
         ax.minorticks_off()
         ax.set_xlim(0.8, 400)
         ax.grid(axis="x", color=T["grid"], lw=1)
-        ax.set_title(f"{r:.1%} recall".replace(".0%", "%"), fontsize=13, color=T["ink"])
+        ax.set_title(f"{r:.1%} recall".replace(".0%", "%"), fontsize=fs(13), color=T["ink"])
         style(ax)
-    axes[0].set_yticks(y, [LABEL[m] for m in MODELS_ALL])
+    axes[0].set_yticks(y, [lab(m) for m in MODELS_ALL])
     axes[0].get_yticklabels()[-1].set_fontweight("bold")
     finish(fig, "poster-4-all-models.png", "All models at every recall target",
            "False alarms (% of non-matching pairs) on the test set; line = 95% bootstrap interval "
@@ -280,7 +303,7 @@ def fig_features(res):
         ax.plot([lo, hi], [yi, yi], color=T["ink"], lw=1.5)
         ax.plot([lo, lo], [yi - 0.1, yi + 0.1], color=T["ink"], lw=1.5)
         ax.plot([hi, hi], [yi - 0.1, yi + 0.1], color=T["ink"], lw=1.5)
-        ax.text(hi + 0.15, yi, f"{v:.1f}%", va="center", fontsize=15 if m == "lgbm_full" else 13,
+        ax.text(hi + 0.15, yi, f"{v:.1f}%", va="center", fontsize=fs(15) if m == "lgbm_full" else fs(13),
                 fontweight="bold" if m == "lgbm_full" else "normal", color=T["ink"])
     ax.set_yticks(y, [s[1] for s in steps])
     ax.get_yticklabels()[1].set_fontweight("bold")
@@ -393,6 +416,13 @@ def write_numbers(fa, neg, shap):
     return by_dob
 
 
+TYPE_SHORT = {"Identical name, nothing else to compare": "Same name, nothing to compare",
+              "Identical name, record fields differ": "Same name, record fields differ",
+              "Identical name, label doubtful": "Same name, label doubtful",
+              "Company: same name, other legal form": "Company, other legal form",
+              "One name contained in the other": "One name inside the other"}
+
+
 def fig_error_types(fa, n_neg):
     counts = fa["type"].value_counts()
     is_ident = counts.index.str.startswith("Identical name")
@@ -404,15 +434,18 @@ def fig_error_types(fa, n_neg):
     y = np.arange(len(order))[::-1]
     ax.barh(y, 100 * share.values, height=0.6, color=[T["ident"] if g else T["other"] for g in in_group])
     for yi, (k, n) in zip(y, order.items()):
-        ax.text(100 * share[k] + 0.8, yi, f"{100 * share[k]:.0f}%  ({n})", va="center", fontsize=12, color=T["ink"])
+        ax.text(100 * share[k] + 0.8, yi, f"{100 * share[k]:.0f}%  ({n})", va="center", fontsize=fs(12), color=T["ink"])
     # bracket that adds up the identical-name group, so the headline number is visible on the chart
     top, bottom = y[0], y[n_ident - 1]
-    xb = 100 * share.max() * 1.36
+    xb = 100 * share.max() * (1.52 if T["short"] else 1.36)   # poster: right of the larger value labels
     ax.plot([xb - 1, xb, xb, xb - 1], [top + 0.3, top + 0.3, bottom - 0.3, bottom - 0.3], color=T["ink"], lw=1.2)
-    ax.text(xb + 1, (top + bottom) / 2, f"{share[in_group].sum():.0%} together\n({order[in_group].sum()} of {order.sum()})",
-            va="center", fontsize=12, fontweight="bold", color=T["ident"])
-    ax.set_yticks(y, order.index)
-    ax.set_xlim(0, 100 * share.max() * 1.75)
+    total = f"{share[in_group].sum():.0%} together\n({order[in_group].sum()} of {order.sum()})"
+    if T["short"]:   # poster: under the bracket, in the empty area right of the short bars
+        ax.text(xb, bottom - 0.85, total, ha="right", va="top", fontsize=fs(12), fontweight="bold", color=T["ident"])
+    else:
+        ax.text(xb + 1, (top + bottom) / 2, total, va="center", fontsize=fs(12), fontweight="bold", color=T["ident"])
+    ax.set_yticks(y, [TYPE_SHORT.get(k, k) for k in order.index] if T["short"] else order.index)
+    ax.set_xlim(0, 100 * share.max() * (1.6 if T["short"] else 1.75))
     ax.set_xticks([])
     style(ax)
     ax.spines["bottom"].set_visible(False)
@@ -434,7 +467,8 @@ FEATURE_NAME = {
     "is_person": "Person or company"}
 
 
-def fig_shap(shap, top=12):
+def fig_shap(shap):
+    top = T["shap_top"]   # README 12, poster 8 (the rest add 3% or less each)
     share = 100 * shap / shap.sum()
     s = share.head(top)
     fig, ax = plt.subplots(figsize=(10, 5.6 if T["headings"] else 5.0))
@@ -443,15 +477,16 @@ def fig_shap(shap, top=12):
             for k in s.index]
     ax.barh(y, s.values, height=0.6, color=cols)
     for yi, v in zip(y, s.values):
-        ax.text(v + s.max() * 0.01, yi, f"{v:.0f}%", va="center", fontsize=11, color=T["ink"])
+        ax.text(v + s.max() * 0.01, yi, f"{v:.0f}%", va="center", fontsize=fs(11), color=T["ink"])
     ax.set_yticks(y, [FEATURE_NAME.get(k, k) for k in s.index])
     ax.set_xticks([])
     ax.set_xlim(0, s.max() * 1.12)
     style(ax)
     ax.spines["bottom"].set_visible(False)
-    ax.legend(handles=[Patch(color=T["name_feat"], label="name feature"),
-                       Patch(color=T["record_feat"], label="record field")],
-              frameon=False, loc="lower right", fontsize=12, labelcolor=T["ink"])
+    if T["headings"]:   # poster: the colour key is a note under the figure in the layout
+        ax.legend(handles=[Patch(color=T["name_feat"], label="name feature"),
+                           Patch(color=T["record_feat"], label="record field")],
+                  frameon=False, loc="lower right", fontsize=fs(12), labelcolor=T["ink"])
     rest = share.iloc[top:]
     finish(fig, "poster-7-shap.png", "What drives the final model",
            f"Share of the total mean absolute SHAP value on the test pairs, top {top} of {len(shap)} features",
