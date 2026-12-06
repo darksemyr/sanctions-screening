@@ -31,7 +31,8 @@ RECALLS = [0.95, 0.98, 0.99, 0.995]        # operating points in the report
 CURVE_RECALLS = np.round(np.arange(0.90, 0.9951, 0.0025), 4)   # for the cost curve
 N_BOOT = 1000                              # bootstrap repetitions
 
-# Settings chosen in notebook 07 (section 6: setting 0, the default).
+# Settings chosen in notebook 07 (section 6: setting 0, our untuned base setting;
+# not LightGBM's library defaults of 100 trees / learning rate 0.1).
 LGBM_PARAMS = {"n_estimators": 400, "learning_rate": 0.05, "num_leaves": 31, "min_child_samples": 20}
 LOGREG_PARAMS = {"C": 1.0}
 
