@@ -7,7 +7,9 @@ Volodymyr Semerii and Robin Sandkötter · Introduction to Data Science (LTAT.02
 Banks must check every customer and payment against sanctions lists. The check
 runs on names, names never match exactly, and missing a real match is a legal
 failure, so screening is tuned loosely and most alerts are the wrong person
-(industry estimates put 85–95% of sanctions alerts as false [19]).
+(industry estimates put 85–95% of sanctions alerts as false [19]). Regulated
+firms spend an estimated $228 billion a year on anti-money-laundering
+compliance worldwide (2025 estimate) [23]; sanctions screening is one part of it.
 We do not ask "can we match names"; that is close to solved. We ask:
 
 > If you must almost never miss a true match, how many false alarms does that
@@ -41,18 +43,21 @@ earlier.
 ![The price of safety](reports/figures/poster-2-price-of-safety.png)
 
 **What remains is mostly "same name, different person".** 72% of the final
-model's false alarms are pairs with an identical name or alias; for most of
-them no birth date or ID number is recorded on both sides, so no model can
-separate them with these data. Birth date is by far the most important
-feature; where both birth dates are known, false alarms fall to 1.4% (4.0%
-where one is missing).
+model's false alarms on the test pairs (143 of 199) have an identical name or
+alias; for most of them no birth date or ID number is recorded on both sides,
+so no model can separate them with these data. Birth date is by far the most
+important feature (40% of the total SHAP value), followed by name similarity;
+address similarity comes fourth of 20 features (8%), the second record field
+after birth date. Where both birth dates are known, false alarms fall to 1.4%
+(4.0% where one is missing; [`reports/03-final-model-details.md`](reports/03-final-model-details.md)).
 
 ![Types of the remaining false alarms](reports/figures/poster-6-error-types.png)
 
 **In money (a rough estimate).** Per 10,000 alerts, of which about 9,500 are
 non-matches [19], analyst time for the false alarms at 99% recall comes to about
 €1.8k–3.5k with the final model against €24k–48k with name similarity alone,
-at €6–12 per reviewed alert:
+at €6–12 per reviewed alert. That is **about 93% less** analyst time on false
+alarms (1 − 3.08 / 41.72), whatever the price per alert:
 
 | Input | Value | Sources |
 | --- | --- | --- |
@@ -145,7 +150,7 @@ Every decision, with its evidence and date, is logged in
 Tested with Python 3.13–3.14.
 
 ```bash
-git clone <this repo> && cd sanctions-screening
+git clone https://github.com/darksemyr/sanctions-screening.git && cd sanctions-screening
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
@@ -162,7 +167,22 @@ make features        # ~13 min: name + record features
 make test            # all tests
 make evaluate-dry    # the final evaluation on validation pairs (code check)
 make evaluate        # the one run on test (refuses with uncommitted changes)
-make figures         # reports/figures/poster-*.png
+make figures         # reports/figures/poster-*.png (README) and reports/figures/poster/*.svg (poster: vector, A0)
+```
+
+**Without `make` (Windows).** Each target is one Python command; in
+PowerShell, use `curl.exe` instead of `curl` for the downloads above.
+
+```powershell
+python scripts/01_parse.py               # make data
+python scripts/02_profile.py             # make profile
+# run notebooks/02-eda-cleaning-split.ipynb
+python scripts/03a_name_features.py      # make features (1/2)
+python scripts/03b_record_features.py    # make features (2/2)
+python -m pytest -q                      # make test
+python scripts/04_evaluate.py --dry-run  # make evaluate-dry
+python scripts/04_evaluate.py            # make evaluate
+python scripts/05_poster_figures.py      # make figures
 ```
 
 If you save the entity export under another date, change `TARGETS_SIMPLE` in
@@ -184,6 +204,7 @@ notebooks/            exploration and evidence (02 also writes the cleaned data 
 reports/              generated results and figures; never hand-edited
 tests/                pytest
 docs/                 data dictionary and the decision log
+assets/fonts/         Lato Semibold/Bold for the poster figures (SIL Open Font License, OFL.txt)
 data/                 gitignored; rebuilt from the URLs above
 ```
 
@@ -191,7 +212,8 @@ Notebooks explore, scripts produce: a number in this README comes from
 `scripts/04_evaluate.py` or `scripts/05_poster_figures.py`, not from a
 notebook. Notebooks 03, 04 and 06 document how the features were chosen and
 keep their results on the data of 2026-11-11; notebooks 05, 07, 08 and 09
-hold the development results on the cleaned data.
+hold the development results on the cleaned data. All notebooks are committed with
+their outputs, so tables and plots can be read on GitHub without the data.
 
 ## Data and licence
 
@@ -242,3 +264,4 @@ Explanation and context
 20. Lundberg, S. M., & Lee, S.-I. (2017). *A Unified Approach to Interpreting Model Predictions.* NeurIPS 2017. https://arxiv.org/abs/1705.07874
 21. Anthropic (2026). *Claude Opus 5.5* [large language model]. https://www.anthropic.com/claude
 22. Grinsztajn, L., Oyallon, E., & Varoquaux, G. (2022). *Why do tree-based models still outperform deep learning on typical tabular data?* NeurIPS 2022. https://arxiv.org/abs/2207.08815
+23. Napier AI & GlobalData (2026). *Napier AI / AML Index 2026–2027.* Global AML compliance cost estimated at US$227.95 billion in 2025 (US$239.74 billion in 2024); vendor estimate, reported by FinTech Global, Nov 2026. https://fintech.global/?p=263075

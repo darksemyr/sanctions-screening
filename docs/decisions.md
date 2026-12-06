@@ -418,7 +418,7 @@ Every bar and marked point carries its value as text, so colour is never the
 only cue. Ratio in the headline: 41.72% / 3.08% = 13.6×.
 Update: figures 4–7 added (all models with intervals, feature groups, types of
 the remaining false alarms, SHAP). Figures 6–7 use val, not test (error
-analysis on val, entry of 2026-11-16): final model trained on train, 99%
+analysis on val, entry of 2026-11-25): final model trained on train, 99%
 threshold chosen on val; 211 false alarms among 7,086 val negatives (2.98%,
 same as the dry run). "Identical name" (`n_exact_name`) gets SHAP 0: on all
 400,595 pairs it is 1 exactly when `n_sim_sort` = 1, so it adds nothing the
@@ -442,3 +442,108 @@ re-run, and its conclusions are rewritten from the new outputs.
   pipeline: it writes `pairs_clean.parquet` and `pairs_split.parquet`.
 - Code licensed MIT; the OpenSanctions data stay under CC BY-NC 4.0 and are
   not in the repository.
+
+## 2026-12-04 — Figures 6–7 on test; two versions of every figure
+
+**Change.** The error types (figure 6) and SHAP (figure 7) are now computed on
+the test pairs, not on validation. The model is the frozen final model
+(trained on train, 99% threshold chosen on val), so nothing is chosen from
+these numbers; they only describe the model we report. The script asserts
+that it finds the same 199 false alarms as `final_results_test.csv`.
+
+**Why.** The rule "error analysis on val" (2026-11-25) was meant for
+development, while the model could still change. Once the model was frozen,
+keeping figures 6–7 on val left one deliverable with numbers from two
+splits: the headline 3.08% from test, the 72% and SHAP from val. Robin
+spotted this in the poster draft. Every number on the poster and in the
+README now comes from the test run.
+
+**Result on test.** 199 false alarms among 6,467 non-matches; identical
+names 143 (71.9%; val gave 72% too). Shares of the total mean absolute SHAP
+value: birth date 40%, name similarity (word order ignored) 16%, share of
+words covered 9%, address similarity 8% (4th of 20, second record field),
+Jaro-Winkler 5%. Figure 7 now shows these shares instead of raw log-odds.
+
+**Two versions.** `make figures` writes the README version to
+`reports/figures/` (white background, title and footnote inside the image)
+and the poster version to `reports/figures/poster/` (transparent background,
+light text for the dark poster layout, cyan accent for the final model, no
+title or footnote: the layout carries them). Price-of-safety figure: 99.5%
+recall now marked, x-axis starts at 93.6% (below that the final model falls
+under the 1% floor of the log axis), y-axis label says "log scale, starts at
+1%"; the baseline's 99.9% point (98.2%) is no longer labelled.
+
+**README.** 93% less analyst time on false alarms (1 − 3.08/41.72) added; a
+world compliance-cost figure added with its source [23]: Napier AI / AML
+Index 2026–2027, $227.95bn for 2025 (global AML compliance, all regulated
+firms; vendor estimate with GlobalData). It replaced the first choice,
+LexisNexis $206.1bn (2023, financial-crime compliance of financial
+institutions), as the more recent number; the two differ in scope.
+
+## 2026-12-05 — Review fixes: birth-date numbers traceable, notebooks with outputs
+
+Robin's review of the final PR (all five points accepted):
+
+- **Birth-date numbers.** "False alarms 1.4% where both birth dates are known,
+  4.0% where one is missing" were computed on test with the frozen model, but
+  in an ad-hoc check whose code was not in the repo. `scripts/05_poster_figures.py`
+  now writes them to `reports/03-final-model-details.md` (2,204 non-matches with
+  both dates: 30 false alarms, 1.36%; 4,263 with one missing: 169, 3.96%),
+  together with the numbers behind figures 6–7. Same values as before;
+  independent check: counting pairs with a birth date on both sides directly
+  from the raw columns gives the same 2,204 / 4,263.
+- **Date reference.** The rule "error analysis on val" is in the entry of
+  2026-11-25, not 2026-11-16; corrected in the entries of 2026-11-29 and 2026-12-04.
+- **README, Reproduce.** Real clone URL; plain Python commands for every
+  `make` target (Windows has no `make`).
+- **Notebooks with outputs.** Until now outputs were stripped (rule from
+  development: local paths, entity names). For grading, the notebooks are
+  committed with outputs: GitHub renders them, so readers see tables and plots
+  without 870 MB of data and 13 minutes of features. Checked: no local paths in
+  any output; the only record names shown are 9 contradicting pairs in
+  notebook 08 (public sanctions-list entries, OpenSanctions data, cited).
+  Outputs of 05–09 are taken from the executed copies of the final run
+  (2026-11-28/29), whose code cells are identical to the committed ones and
+  whose numbers match the conclusions text; 02, 03 and 04 were re-run on
+  2026-12-05. Re-running 02 rewrote `pairs_clean` and `pairs_split`: compared
+  column by column with a backup taken before, the content is identical
+  (only parquet metadata bytes differ), so the test results still stand.
+  Absolute local paths in the outputs of 02 and 04 replaced by relative ones.
+  03, 04 and 06 keep their banner: the text refers to the data of 2026-11-11,
+  the outputs to the current export.
+
+## 2026-12-05 — Poster figures for A0: vector, large fonts, short labels
+
+Robin's second poster review (format A0 portrait; figures readable from 2 m).
+The poster version of every figure (`reports/figures/poster/`) is now:
+SVG with text as paths (same look everywhere) instead of PNG; fonts 1.54×
+larger (base 20 pt instead of 13; value labels 20–24 pt); short one-line labels
+("Name similarity (no ML)", "LightGBM, names only", "LightGBM, final"; error
+types "Same name, nothing to compare" etc.); SHAP top 8 of 20 (the rest add 3%
+or less each) without the legend, which covered bars (the colour key is a note
+in the layout); the "72% together" label under the bracket; price of safety
+from 95% recall, y-axis "False alarms (log scale)"; wider cost axis so no
+label is cut. The README version is unchanged (12 SHAP features, long labels,
+titles inside): on screen the longer labels are more informative. No numbers
+changed.
+Update (same day): the poster figures now follow Robin's mock-up exactly.
+Price of safety: only the marked targets (95, 98, 99, 99.5, 99.9% recall),
+joined by straight segments; the README keeps the full curve, which shows the
+real shape between the targets. Final model's label and values in its accent
+colour (cyan) in figures 1–3; leader line from the bracket to "72% together";
+"How common the rarest word is". SVGs carry no creation date, so re-running
+`make figures` changes no file unless a figure changes.
+
+## 2026-12-06 — Poster figures: semibold font, sharp in Canva
+
+Robin's third review. (1) Text in the poster figures in a semibold weight,
+readable from a distance. DejaVu Sans has no semibold, so the poster version
+now uses Lato Semibold (value labels of the final model in Lato Bold); the two
+font files are in `assets/fonts/` under the SIL Open Font License, so the
+figures look the same on every machine. The README version keeps DejaVu Sans.
+(2) The figures in the exported poster were blurry although we upload SVG:
+Canva rasterises an uploaded SVG at its nominal size, and ours declared
+720 pt (960 px), so a 45 cm wide figure on A0 had about 55 dpi. The poster
+SVGs now declare a 6x larger size with the same drawing (scaled viewBox), so
+Canva renders them at about 5,800 px, about 300 dpi on A0. No numbers changed.
+
