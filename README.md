@@ -159,6 +159,9 @@ curl -L -o data/raw/pairs-20251209.json.gz \
   https://data.opensanctions.org/contrib/training/pairs-20251209.json.gz
 curl -L -o data/raw/targets.simple-20261128.csv \
   https://data.opensanctions.org/datasets/latest/default/targets.simple.csv
+# only for the cross-check in notebook 03, section 4 (not needed for the results):
+curl -L -o data/raw/names.txt \
+  https://data.opensanctions.org/datasets/latest/default/names.txt
 
 make data            # ~95 s: nested JSON -> flat parquet
 make profile         # ~20 s: reports/01-data-profile.md
