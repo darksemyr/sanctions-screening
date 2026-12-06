@@ -36,7 +36,8 @@ as more alarming than it is.
 
 ## 2026-11-13 — Name frequency: source, counting unit, duplicates, bands
 
-Explored in `notebooks/03-name-frequency.ipynb`. Not yet in `src/`. (done)
+Explored in `notebooks/03-name-frequency.ipynb`. Not yet in `src/`. (now in
+`src/screening/name_features.py`)
 
 **Source: `targets.simple`, not `names.txt`.** Both from the OpenSanctions
 default collection, downloaded 2026-11-11 (the pairs are from 2025-12-09; older
@@ -90,7 +91,8 @@ shared word from 0.9% (1-2 entities) to 46% (11-100) and 80% (>1000), and
 with the rarest shared full name from 1.4% (1-2) to 37% (3-5) and 90% (6-20).
 Within one word band the full name still separates (word band 11-100: 2.7%
 negative if the full name is rare, 98% if 6-20), and vice versa, so each adds
-information. To re-run after the cleaning. (done)
+information. To re-run after the cleaning. (superseded: tested in the final
+evaluation, 2026-11-29)
 
 ## 2026-11-16 — Label leaks and data traps
 
@@ -290,7 +292,7 @@ Written down before the one-time test run, so the run cannot be tuned to it.
   groups. Precision and alerts per 1,000 pairs depend on the share of
   positives (train 71%, val 87%, test 88%) and are not headline numbers.
 - **Models** (all with the settings chosen in notebook 07, LightGBM
-  setting 0 = default parameters):
+  setting 0 = base setting, not tuned: 400 trees, learning rate 0.05):
   (a) fuzzy-only baseline: `n_sim_sort` as the score, no training (a bank
   without an ML layer); (b) logistic regression, name + record;
   (c) LightGBM, name features only; (d) LightGBM, name + record (final model);

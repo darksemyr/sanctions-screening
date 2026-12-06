@@ -102,8 +102,9 @@ More figures: [all models at every recall target](reports/figures/poster-4-all-m
   regression and HistGradientBoosting (scikit-learn [6]), XGBoost [5] and
   LightGBM [4]. The three tree models tie on the development splits, as
   benchmarks of gradient-boosted trees on tabular data would suggest [22];
-  LightGBM with default settings is the final model. Feature contributions are
-  SHAP values [20] from LightGBM's built-in TreeSHAP.
+  LightGBM in its base setting, not tuned (400 trees, learning rate 0.05), is
+  the final model. Feature contributions are SHAP values [20] from LightGBM's
+  built-in TreeSHAP.
 - **Evaluation.** Models are compared by false alarms at a fixed, very high
   recall, not by accuracy or AUC. The protocol was written down before the
   test set was touched (`docs/decisions.md`, 2026-11-28): train on train,
@@ -136,7 +137,7 @@ Every decision, with its evidence and date, is logged in
   review times, full cost per analyst in a bank) is open for future work.
 - **Early development runs saw today's test pairs.** Before the split existed,
   the first model comparisons (uncleaned data) ran on all pairs. The decisions
-  taken then (tree models tie, default settings) were re-checked on train +
+  taken then (tree models tie, base setting kept) were re-checked on train +
   validation only and did not change.
 - **Scope.** Vessels (7,550 pairs), aircraft (84) and generic legal entities
   (6,424) also carry names but are identified mainly by registration numbers
