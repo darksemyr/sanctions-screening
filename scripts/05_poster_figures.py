@@ -42,6 +42,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
+from matplotlib import font_manager
 import numpy as np
 import pandas as pd
 
@@ -50,6 +51,13 @@ from screening import evaluate as ev
 from screening.lists import values
 
 FIG_DIR = ROOT / "reports" / "figures"
+# Lato Semibold / Bold (SIL OFL, assets/fonts/OFL.txt) for the poster: DejaVu Sans has no semibold weight
+for _f in (ROOT / "assets" / "fonts").glob("*.ttf"):
+    font_manager.fontManager.addfont(str(_f))
+# Canva rasterises an uploaded SVG at its nominal size (720 pt -> 960 px). The poster SVGs therefore
+# declare a 6x larger size (same drawing, scaled viewBox), so Canva renders them at ~5,800 px wide:
+# about 300 dpi for a 45 cm wide figure on A0.
+SVG_SIZE_FACTOR = 6
 TARGET = 0.99
 NON_MATCHES = 9_500                       # per 10,000 alerts (95% false alerts)
 COST = {"hub": 6, "west": 12}             # € per false alarm
@@ -58,6 +66,7 @@ COST = {"hub": 6, "west": 12}             # € per false alarm
 THEMES = {
     "repo": {
         "out": FIG_DIR, "transparent": False, "headings": True, "ext": ".png", "scale": 1.0,
+        "font": "DejaVu Sans", "weight": "normal",
         "short": False, "shap_top": 12, "price_x": (93.6, 100.2, [94, 95, 96, 97, 98, 99, 100]),
         "cost_room": 1.32,
         "ink": "#191919", "ink_2": "#666666", "grid": "#e3e3e3", "edge": "white",
@@ -67,6 +76,7 @@ THEMES = {
     },
     "poster": {   # for the dark navy poster layout; cyan accent as in the layout
         "out": FIG_DIR / "poster", "transparent": True, "headings": False, "ext": ".svg", "scale": 1.54,
+        "font": "Lato", "weight": "semibold",   # semibold: readable from 2 m
         "short": True, "shap_top": 8, "price_x": (94.7, 100.25, [95, 96, 97, 98, 99, 100]),
         "cost_room": 1.6,
         "ink": "#eef3fa", "ink_2": "#aebdd3", "grid": "#34466a", "edge": "#16223d",
@@ -101,7 +111,8 @@ def use_theme(name):
     global T
     T = THEMES[name]
     plt.rcdefaults()
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": fs(13), "svg.fonttype": "path", "svg.hashsalt": "sanctions-screening", "axes.edgecolor": T["grid"],
+    plt.rcParams.update({"font.family": T["font"], "font.weight": T["weight"], "axes.labelweight": T["weight"],
+                         "font.size": fs(13), "svg.fonttype": "path", "svg.hashsalt": "sanctions-screening", "axes.edgecolor": T["grid"],
                          "axes.labelcolor": T["ink_2"], "xtick.color": T["ink_2"], "ytick.color": T["ink"],
                          "text.color": T["ink"], "savefig.transparent": T["transparent"],
                          "savefig.facecolor": "none" if T["transparent"] else "white",
@@ -129,7 +140,14 @@ def finish(fig, name, title=None, subtitle=None, footnote=None, top=0.84, bottom
         fig.tight_layout(rect=(0, bottom, 1, top))
     else:
         fig.tight_layout()
-    fig.savefig(T["out"] / (Path(name).stem + T["ext"]), metadata={"Date": None} if T["ext"] == ".svg" else None)
+    path = T["out"] / (Path(name).stem + T["ext"])
+    fig.savefig(path, metadata={"Date": None} if T["ext"] == ".svg" else None)
+    if T["ext"] == ".svg":   # declare a larger nominal size (see SVG_SIZE_FACTOR); the drawing is unchanged
+        svg = path.read_text()
+        head = re.search(r'<svg [^>]*>', svg).group(0)
+        new = re.sub(r'(width|height)="([\d.]+)pt"',
+                     lambda m: f'{m.group(1)}="{float(m.group(2)) * SVG_SIZE_FACTOR:g}pt"', head)
+        path.write_text(svg.replace(head, new, 1))
     plt.close(fig)
 
 
@@ -142,7 +160,7 @@ def fig_false_alarms(res):
     ax.barh(y, [100 * v for v in vals], height=0.6, color=[T["colour"][m] for m in order])
     for yi, v, m in zip(y, vals, order):
         ax.text(100 * v + 1.2, yi, f"{100 * v:.1f}%" if v < 1 else "100%", va="center",
-                fontsize=fs(16) if m == "lgbm_full" else fs(13), fontweight="bold" if m == "lgbm_full" else "normal",
+                fontsize=fs(16) if m == "lgbm_full" else fs(13), fontweight="bold" if m == "lgbm_full" else T["weight"],
                 color=T["colour"]["lgbm_full"] if (T["short"] and m == "lgbm_full") else T["ink"])
     ax.set_yticks(y, [lab(m) for m in order])
     ax.get_yticklabels()[-1].set_fontweight("bold")
@@ -225,7 +243,7 @@ def fig_price_of_safety(pts):
             ax.annotate(f"{100 * p['fa_rate']:.1f}%", (100 * p["recall_reached"], 100 * p["fa_rate"]),
                         textcoords="offset points", xytext=(fs(dx), fs(dy)), ha=ha, va="center", fontsize=fs(12),
                         color=T["colour"][m] if accent else T["ink"],
-                        fontweight="bold" if m == "lgbm_full" else "normal")
+                        fontweight="bold" if m == "lgbm_full" else T["weight"])
     ax.set_yscale("log")
     ticks = [1, 2, 5, 10, 20, 50, 100]
     ax.set_yticks(ticks, [f"{t}%" for t in ticks])
@@ -257,7 +275,7 @@ def fig_cost(res):
         ax.barh(yi, hub[m] / 1000, height=0.55, color=T["colour"][m])
         ax.barh(yi, (west[m] - hub[m]) / 1000, left=hub[m] / 1000, height=0.55, color=T["colour"][m], alpha=0.4)
         ax.text(west[m] / 1000 + 1.5, yi, f"€{hub[m] / 1000:,.1f}k – €{west[m] / 1000:,.1f}k", va="center",
-                fontsize=fs(15) if m == "lgbm_full" else fs(13), fontweight="bold" if m == "lgbm_full" else "normal",
+                fontsize=fs(15) if m == "lgbm_full" else fs(13), fontweight="bold" if m == "lgbm_full" else T["weight"],
                 color=T["colour"]["lgbm_full"] if (T["short"] and m == "lgbm_full") else T["ink"])
     ax.set_yticks(y, [lab(m) for m in order])
     ax.get_yticklabels()[-1].set_fontweight("bold")
@@ -294,7 +312,7 @@ def fig_all_models(res):
             ax.plot([lo, hi], [yi, yi], color=T["colour"][m], lw=2.5, solid_capstyle="round")
             ax.plot(v, yi, "o", ms=fs(10), color=T["colour"][m], mec=T["edge"], mew=1.5, zorder=3)
             ax.text(hi * 1.15, yi, f"{v:.1f}%", va="center", fontsize=fs(11), color=T["ink"],
-                    fontweight="bold" if m == "lgbm_full" else "normal")
+                    fontweight="bold" if m == "lgbm_full" else T["weight"])
         ax.set_xscale("log")
         ticks = [1, 3, 10, 30, 100]
         ax.set_xticks(ticks, [f"{x}%" for x in ticks])
@@ -327,7 +345,7 @@ def fig_features(res):
         ax.plot([lo, lo], [yi - 0.1, yi + 0.1], color=T["ink"], lw=1.5)
         ax.plot([hi, hi], [yi - 0.1, yi + 0.1], color=T["ink"], lw=1.5)
         ax.text(hi + 0.15, yi, f"{v:.1f}%", va="center", fontsize=fs(15) if m == "lgbm_full" else fs(13),
-                fontweight="bold" if m == "lgbm_full" else "normal", color=T["ink"])
+                fontweight="bold" if m == "lgbm_full" else T["weight"], color=T["ink"])
     ax.set_yticks(y, [s[1] for s in steps])
     ax.get_yticklabels()[1].set_fontweight("bold")
     ax.set_xlim(0, 6.2)

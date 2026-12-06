@@ -534,3 +534,16 @@ colour (cyan) in figures 1–3; leader line from the bracket to "72% together";
 "How common the rarest word is". SVGs carry no creation date, so re-running
 `make figures` changes no file unless a figure changes.
 
+## 2026-12-06 — Poster figures: semibold font, sharp in Canva
+
+Robin's third review. (1) Text in the poster figures in a semibold weight,
+readable from a distance. DejaVu Sans has no semibold, so the poster version
+now uses Lato Semibold (value labels of the final model in Lato Bold); the two
+font files are in `assets/fonts/` under the SIL Open Font License, so the
+figures look the same on every machine. The README version keeps DejaVu Sans.
+(2) The figures in the exported poster were blurry although we upload SVG:
+Canva rasterises an uploaded SVG at its nominal size, and ours declared
+720 pt (960 px), so a 45 cm wide figure on A0 had about 55 dpi. The poster
+SVGs now declare a 6x larger size with the same drawing (scaled viewBox), so
+Canva renders them at about 5,800 px, about 300 dpi on A0. No numbers changed.
+

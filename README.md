@@ -204,6 +204,7 @@ notebooks/            exploration and evidence (02 also writes the cleaned data 
 reports/              generated results and figures; never hand-edited
 tests/                pytest
 docs/                 data dictionary and the decision log
+assets/fonts/         Lato Semibold/Bold for the poster figures (SIL Open Font License, OFL.txt)
 data/                 gitignored; rebuilt from the URLs above
 ```
 
