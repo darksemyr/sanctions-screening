@@ -36,7 +36,7 @@ as more alarming than it is.
 
 ## 2026-11-13 — Name frequency: source, counting unit, duplicates, bands
 
-Explored in `notebooks/03-name-frequency.ipynb`. Not yet in `src/`.
+Explored in `notebooks/03-name-frequency.ipynb`. Not yet in `src/`. (done)
 
 **Source: `targets.simple`, not `names.txt`.** Both from the OpenSanctions
 default collection, downloaded 2026-11-11 (the pairs are from 2025-12-09; older
@@ -82,7 +82,7 @@ a name shared by a positive pair counts once (one merged entity), by a
 negative pair at least twice. Merging 1 and 2 removes most of this leak; a
 small part remains at the 2/3 boundary (one other carrier: positive counts 2,
 negative 3). Planned check: train with and without the name-frequency features
-and compare.
+and compare. (done)
 
 **Both features are kept: rarest shared word and rarest shared full name.**
 On uncleaned pairs (persons), the share of negatives rises with the rarest
@@ -90,7 +90,7 @@ shared word from 0.9% (1-2 entities) to 46% (11-100) and 80% (>1000), and
 with the rarest shared full name from 1.4% (1-2) to 37% (3-5) and 90% (6-20).
 Within one word band the full name still separates (word band 11-100: 2.7%
 negative if the full name is rare, 98% if 6-20), and vice versa, so each adds
-information. To re-run after the cleaning.
+information. To re-run after the cleaning. (done)
 
 ## 2026-11-16 — Label leaks and data traps
 
@@ -165,6 +165,7 @@ side has no name.
 
 **Still to redo on the cleaned data** with LightGBM / XGBoost and a holdout
 fixed in advance; all numbers above are from the uncleaned in-scope pairs.
+(done)
 
 ## 2026-11-25 — Record features: the final 4, and how missing fields are handled
 
@@ -191,10 +192,12 @@ person group, LightGBM).
   information; better in 5 of 5 splits).
 
 **Missing fields.** Which fields are present predicts the label on its own
-(AUC 0.86): it describes how the lists were built, not the entities. By
-default the model cannot see it (`config.R_MISSING_POLICY = "different"`):
-"missing" becomes "different", a missing address similarity becomes the
-median of the train + val pairs.
+(AUC 0.86 for a LightGBM on only the four 0/1 presence flags, notebook 05;
+the simpler check in notebook 06, table above, gives 0.79): it describes how
+the lists were built, not the entities. By default the model cannot see it
+(`config.R_MISSING_POLICY = "different"`): "missing" becomes "different", a
+missing address similarity becomes the median of the train + val pairs.
+(Replaced on 2026-11-28 by a random real value, see that entry.)
 
 | 99% recall, name + record | false alarms |
 | --- | --- |
@@ -286,7 +289,8 @@ Written down before the one-time test run, so the run cannot be tuned to it.
   recall actually reached, with a 95% interval from a bootstrap over entity
   groups. Precision and alerts per 1,000 pairs depend on the share of
   positives (train 71%, val 87%, test 88%) and are not headline numbers.
-- **Models** (all with the settings chosen in notebook 07, LightGBM setting 0):
+- **Models** (all with the settings chosen in notebook 07, LightGBM
+  setting 0 = default parameters):
   (a) fuzzy-only baseline: `n_sim_sort` as the score, no training (a bank
   without an ML layer); (b) logistic regression, name + record;
   (c) LightGBM, name features only; (d) LightGBM, name + record (final model);

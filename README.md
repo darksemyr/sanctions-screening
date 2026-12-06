@@ -159,7 +159,7 @@ curl -L -o data/raw/pairs-20251209.json.gz \
   https://data.opensanctions.org/contrib/training/pairs-20251209.json.gz
 curl -L -o data/raw/targets.simple-20261128.csv \
   https://data.opensanctions.org/datasets/latest/default/targets.simple.csv
-# only for the cross-check in notebook 03, section 4 (not needed for the results):
+# the third download, used by notebook 02 (EDA + split) and notebook 03:
 curl -L -o data/raw/names.txt \
   https://data.opensanctions.org/datasets/latest/default/names.txt
 
